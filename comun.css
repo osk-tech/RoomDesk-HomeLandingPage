@@ -12,7 +12,8 @@
   --stay-next: #dbe7ea;
   --stay-wait: #f0dfbb;
   --night: #1d2c38;
-  --display: 'Gluten', 'Inter', sans-serif;
+  --display: 'Baloo 2', 'Inter', sans-serif; /* títulos */
+  --logo: 'Gluten', 'Baloo 2', sans-serif;   /* solo el logo RoomDesk, igual que en los PDF */
   --body: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
@@ -42,8 +43,9 @@ button { font: inherit; color: inherit; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 16px; top: 12px; z-index: 9; background: var(--paper); padding: 8px 14px; }
 
-h1, h2, .hour, .kinds, .foot-logo { font-family: var(--display); font-weight: 900; color: var(--brand); }
-h2 { font-size: clamp(2.2rem, 5vw, 4.1rem); line-height: 1.08; text-wrap: balance; }
+h1, h2, .hour, .kinds { font-family: var(--display); font-weight: 800; color: var(--blue); }
+.foot-logo { font-family: var(--logo); font-weight: 900; color: var(--brand); }
+h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.1; text-wrap: balance; }
 h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 600; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border: 0; border-radius: 14px; cursor: pointer; background: #2b6488; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .2s, transform .2s; }
@@ -78,7 +80,7 @@ h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 600; }
 .sheet { background: #fff; border-radius: 4px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .55); padding-bottom: 28px; font-size: .84rem; line-height: 1.4; }
 .sheet > :not(.sheet-head) { margin-inline: 26px; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; background: #F5EEDD; border-bottom: 4px solid #86b3cf; padding: 26px 26px 18px; }
-.sheet-head span { font: 900 1.6rem/1 var(--display); color: #86b3cf; }
+.sheet-head span { font: 900 1.6rem/1 var(--logo); color: #86b3cf; }
 .sheet-head small { font-weight: 600; font-size: .84rem; }
 .sheet-title { font-size: 1.35rem; font-weight: 700; margin-block: 22px 16px; }
 .sheet-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -243,7 +245,7 @@ button.yeti { cursor: pointer; }
 
 /* ---------- Piezas comunes ---------- */
 img { max-width: 100%; }
-.logo-word { font: 900 1.6rem/1 var(--display); color: var(--brand); }
+.logo-word { font: 900 1.6rem/1 var(--logo); color: var(--brand); }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--paper); font-size: .88rem; font-weight: 600; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--cream); }
 .chip b { font-variant-numeric: tabular-nums; opacity: .7; font-weight: 600; }
@@ -255,7 +257,7 @@ img { max-width: 100%; }
 /* Voucher de consumos */
 .voucher { background: #fff; color: #24384a; border-radius: 6px; padding: 20px 20px 16px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .45); font-size: .86rem; line-height: 1.35;
   -webkit-mask: radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) 0 0 / 16px 100% repeat-x; mask: radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) 0 0 / 16px 100% repeat-x; padding-bottom: 22px; }
-.voucher .v-logo { font: 900 1.4rem/1 var(--display); color: #2b6488; text-align: center; }
+.voucher .v-logo { font: 900 1.4rem/1 var(--logo); color: #2b6488; text-align: center; }
 .voucher .v-sub { text-align: center; color: #576470; font-size: .78rem; margin: 4px 0 12px; }
 .voucher ul { border-block: 1px dashed #c9cfd4; padding-block: 8px; }
 .voucher li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }

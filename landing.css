@@ -20,7 +20,7 @@ html { overflow-x: clip; }
 .hero-emblem { width: clamp(70px, 7vw, 100px); height: auto; filter: drop-shadow(0 10px 18px rgba(36, 56, 74, .25)); animation: emblem 5s ease-in-out infinite; }
 @keyframes emblem { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
 .hero-copy { gap: 0; }
-.hero h1 { font-size: clamp(2.6rem, 4.1vw, 4.2rem); line-height: 1.06; margin-top: 18px; text-wrap: balance; }
+.hero h1 { font-size: clamp(2.5rem, 4.4vw, 4.4rem); line-height: 1.05; margin-top: 18px; text-wrap: balance; }
 .lead { margin-top: 18px; font-size: clamp(1.1rem, 1.7vw, 1.38rem); line-height: 1.45; color: var(--muted); max-width: 40ch; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
 .hero-art { position: relative; }
@@ -29,25 +29,25 @@ html { overflow-x: clip; }
 /* Cinta de funciones */
 .ribbon { overflow: hidden; background: #2b6488; color: #F5EEDD; transform: rotate(-1.2deg); margin-inline: -10px; box-shadow: 0 14px 30px -18px rgba(36, 56, 74, .6); }
 .ribbon-track { display: flex; width: max-content; animation: ribbon 34s linear infinite; }
-.ribbon span { font: 900 1.3rem/1 var(--display); padding: 16px 22px; white-space: nowrap; }
+.ribbon span { font: 800 1.3rem/1 var(--display); padding: 16px 22px; white-space: nowrap; }
 .ribbon span::after { content: '✦'; margin-left: 44px; color: #86b3cf; font-family: var(--body); }
 @keyframes ribbon { to { transform: translateX(-50%); } }
 
 /* Tablero de llaves */
-.llaves { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 32px clamp(28px, 5vw, 80px); align-items: center; padding-block: clamp(70px, 9vw, 120px); }
+.llaves { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 32px clamp(28px, 5vw, 80px); align-items: center; padding-block: clamp(56px, 7vw, 96px); }
 .llaves-text p { margin-top: 18px; color: var(--muted); font-size: 1.08rem; max-width: 40ch; }
 .board-keys { position: relative; padding-top: 96px; }
 .yeti-peek { position: absolute; top: 0; left: 50%; width: 200px; margin-left: -100px; z-index: 0; }
 .yeti-peek .y-arm { display: none; }
 .rack { --cols: 4; --gap: 14px; position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px var(--gap); padding: 64px clamp(16px, 2.4vw, 30px) 30px; border-radius: 26px;
   background: radial-gradient(120% 90% at 50% 0%, #2a3d4d, #1d2c38 70%); box-shadow: inset 0 0 0 6px #24384a, inset 0 0 0 8px rgba(134, 179, 207, .25), 0 30px 60px -30px rgba(20, 30, 40, .7); }
-.rack-title { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 22px; border-radius: 10px; background: #F5EEDD; color: #2b6488; font: 900 1.25rem/1 var(--display); box-shadow: 0 3px 0 #c9b98f; white-space: nowrap; }
+.rack-title { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 22px; border-radius: 10px; background: #F5EEDD; color: #2b6488; font: 800 1.25rem/1 var(--display); box-shadow: 0 3px 0 #c9b98f; white-space: nowrap; }
 .key { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); position: relative; display: grid; justify-items: center; padding-bottom: 4px; text-decoration: none; color: #17222c; transform-origin: 50% 6px; -webkit-tap-highlight-color: transparent; animation: key-idle 4s ease-in-out infinite; animation-delay: calc(var(--d) * -.6s); }
 .hook { width: 14px; height: 14px; border-radius: 50%; background: #c8d6df; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .25); position: relative; z-index: 2; }
 .ring { width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 3px solid #a9b8c3; }
 .tag { margin-top: -6px; width: 100%; max-width: 116px; aspect-ratio: 1 / 1.12; display: grid; place-content: center; text-align: center; gap: 1px;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, #a7cbe0, #86b3cf 55%, #6f9fbe); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), background .3s; }
-.tag b { font: 900 clamp(1.2rem, 2.1vw, 1.6rem)/1 var(--display); }
+.tag b { font: 800 clamp(1.2rem, 2.1vw, 1.6rem)/1 var(--display); }
 .tag span { font-size: .76rem; font-weight: 700; }
 .tag small { font-size: .7rem; font-weight: 600; opacity: .7; }
 .key:hover .tag, .key:focus-visible .tag { transform: translateY(8px) scale(1.05); background: linear-gradient(160deg, #fff7e6, #F5EEDD 60%, #e6d9bb); }
@@ -57,7 +57,7 @@ html { overflow-x: clip; }
 @keyframes key-swing { 0% { transform: rotate(0); } 25% { transform: rotate(12deg); } 50% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
 
 /* Jornada: el cielo cambia con la hora */
-.jornada { --sky: #f8ead3; position: relative; background: var(--sky); padding-block: clamp(70px, 9vw, 120px); transition: background-color .9s ease, color .9s ease; }
+.jornada { --sky: #f8ead3; position: relative; background: var(--sky); padding-block: clamp(56px, 7vw, 96px); transition: background-color .9s ease, color .9s ease; }
 .jornada[data-sky="day"] { --sky: #e5f0f6; }
 .jornada[data-sky="noon"] { --sky: #d6e8f2; }
 .jornada[data-sky="dusk"] { --sky: #f1d9bd; }
@@ -76,11 +76,11 @@ html { overflow-x: clip; }
 .jornada[data-sky="dusk"] .j-sun { background: #e7925b; box-shadow: 0 0 0 7px rgba(231, 146, 91, .25), 0 0 30px rgba(231, 146, 91, .55); }
 .jornada[data-sky="night"] .j-sun { background: #F5EEDD; box-shadow: inset -6px -3px 0 #c8d6df, 0 0 0 7px rgba(245, 238, 221, .1), 0 0 30px rgba(245, 238, 221, .3); }
 
-.step { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px clamp(28px, 5vw, 80px); align-items: start; padding: clamp(34px, 5vw, 64px) 0 clamp(34px, 5vw, 64px) clamp(34px, 4vw, 56px); border-top: 1px solid var(--line); scroll-margin-top: 10px; }
+.step { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px clamp(28px, 5vw, 80px); align-items: start; padding: clamp(30px, 4vw, 52px) 0 clamp(30px, 4vw, 52px) clamp(34px, 4vw, 56px); border-top: 1px solid var(--line); scroll-margin-top: 10px; }
 .step-text { position: sticky; top: 110px; }
 .step-key { display: inline-flex; align-items: center; gap: 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-.step-key span { width: 40px; height: 44px; display: grid; place-items: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #86b3cf; color: #17222c; font: 900 .82rem/1 var(--display); letter-spacing: 0; }
-.step .hour { font-size: clamp(2.8rem, 5.4vw, 4.6rem); line-height: 1; color: var(--brand); }
+.step-key span { width: 40px; height: 44px; display: grid; place-items: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #86b3cf; color: #17222c; font: 800 .82rem/1 var(--display); letter-spacing: 0; }
+.step .hour { font-size: clamp(2.4rem, 4.4vw, 3.8rem); line-height: 1; }
 .step h3 { margin-top: 10px; font-size: clamp(1.35rem, 2vw, 1.7rem); }
 .step-text > p:last-child { margin-top: 10px; color: var(--muted); max-width: 42ch; }
 .step-ui { background: color-mix(in srgb, var(--paper) 55%, transparent); border: 1px solid var(--line); border-radius: 22px; padding: clamp(16px, 2.2vw, 26px); box-shadow: 0 24px 50px -32px rgba(36, 56, 74, .45); }
@@ -104,6 +104,7 @@ html { overflow-x: clip; }
 .enter h2 { color: #1f3242; }
 .enter-grid { display: grid; grid-template-columns: 1fr minmax(0, 470px); gap: 20px 48px; align-items: end; min-height: 460px; }
 .enter-grid > div { padding-block: clamp(60px, 8vw, 110px); }
+.yeti-enter { margin-top: clamp(28px, 4vw, 56px); } /* aire sobre el marco de la puerta */
 .enter p { margin: 20px 0 30px; max-width: 46ch; font-size: 1.08rem; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding-block: 34px; font-size: .92rem; color: var(--muted); }
 .foot-brand { display: flex; align-items: center; gap: 12px; }
@@ -111,7 +112,7 @@ html { overflow-x: clip; }
 .foot-logo { font-size: 1.8rem; line-height: 1.2; }
 
 /* Precios: paquetes y RoomDesk Fundador (los de roomdesk.lat) */
-.precios { padding-block: clamp(70px, 9vw, 120px); }
+.precios { padding-block: clamp(56px, 7vw, 96px); }
 .p-head { text-align: center; max-width: 780px; margin-inline: auto; }
 .p-head p { max-width: 600px; margin-inline: auto; }
 .p-head p { margin-top: 14px; color: var(--muted); font-size: 1.08rem; }
@@ -124,8 +125,8 @@ html { overflow-x: clip; }
 [data-theme="dark"] .plan-badge { background: #9cc6df; color: #17222c; }
 .plan:nth-child(3)::before { background: #1d2c38; }
 [data-theme="dark"] .plan:nth-child(3)::before { background: #F5EEDD; }
-.plan h3 { font: 900 1.6rem/1.1 var(--display); color: var(--blue); }
-.monto { margin-top: 10px; font: 900 clamp(2.4rem, 3.6vw, 3rem)/1 var(--display); color: var(--ink); font-variant-numeric: lining-nums; }
+.plan h3 { font: 800 1.6rem/1.1 var(--display); color: var(--blue); }
+.monto { margin-top: 10px; font: 800 clamp(2.4rem, 3.6vw, 3rem)/1 var(--display); color: var(--ink); font-variant-numeric: lining-nums; }
 .monto small { font: 600 1rem var(--body); color: var(--muted); }
 .plan-lema { margin-top: 8px; font-weight: 600; }
 .plan ul, .fund-d ul { display: grid; gap: 9px; margin: 20px 0 24px; }
@@ -143,7 +144,7 @@ html { overflow-x: clip; }
   background: radial-gradient(70% 90% at 100% 0%, rgba(134, 179, 207, .28), transparent 70%), #1d2c38; box-shadow: 0 40px 80px -40px rgba(20, 30, 40, .7); scroll-margin-top: 20px; }
 .fund-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 99px; background: rgba(245, 238, 221, .1); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .fund-pill span { width: 12px; height: 13px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #f2c46b; }
-.fund h3 { margin-top: 16px; font: 900 clamp(2rem, 3.6vw, 3rem)/1.05 var(--display); color: #86b3cf; }
+.fund h3 { margin-top: 16px; font: 800 clamp(2rem, 3.6vw, 3rem)/1.05 var(--display); color: #86b3cf; }
 .fund .monto { color: #F5EEDD; margin-top: 12px; }
 .fund .monto small { color: #c3ccd3; }
 .fund-t > p:not(.monto):not(.fund-pill) { margin-top: 16px; color: #d3d8d8; max-width: 44ch; }
@@ -175,7 +176,7 @@ html { overflow-x: clip; }
   .step-text { position: static; }
   .enter-grid { grid-template-columns: 1fr; }
   .enter-grid > div { padding-bottom: 24px; }
-  .yeti-enter { width: min(340px, 82%); justify-self: center; }
+  .yeti-enter { width: min(340px, 82%); justify-self: center; margin-top: 0; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }

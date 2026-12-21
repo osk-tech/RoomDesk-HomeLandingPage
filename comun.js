@@ -141,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const run = () => {
       const q = norm(input.value.trim()), on = boxes.filter(b => b.checked).map(b => b.value);
-      const hits = data.filter(([k, a, b]) => on.includes(k) && (!q || norm(a + ' ' + b).includes(q))).slice(0, 6);
+      const hits = data.filter(([k, a, b]) => on.includes(k) && (!q || norm(a + ' ' + b).includes(q))).slice(0, 4); // 4 resultados: entra en una pantalla de notebook
       out.replaceChildren(...(hits.length ? hits.map(([k, a, b]) => {
         const li = el('li'), left = el('span');
         left.append(mark(a, q), el('br'), el('small', '', k));
