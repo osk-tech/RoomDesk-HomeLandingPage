@@ -1,48 +1,36 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="RoomDesk reúne las reservaciones, las habitaciones, los consumos y los reportes de tu hotel en una sola pantalla. Probá la demo.">
+  <meta name="description" content="RoomDesk reúne reservas, huéspedes, limpieza, consumos con voucher en quetzales y dólares, historial y reportes PDF en una sola pantalla. Probá la demo.">
   <title>RoomDesk — La recepción de tu hotel en una sola pantalla</title>
-  <script>
-    try { if (localStorage.getItem('roomdesk_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) { }
-  </script>
+  <script>try { if (localStorage.getItem('roomdesk_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) { }</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="img/favicon.png">
-  <link rel="stylesheet" href="landing.css">
-  <script defer src="landing.js"></script>
+  <link rel="stylesheet" href="comun.css?v=2">
+  <link rel="stylesheet" href="landing.css?v=2">
+  <script defer src="comun.js?v=2"></script>
 </head>
-
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>
-
   <header class="top wrap">
-    <a class="brand" href="#contenido" aria-label="RoomDesk, ir al inicio"><img src="img/roomdesk-emblema.webp" alt="" width="200" height="225"></a>
-    <nav aria-label="Principal">
-      <a href="#dia">Un día en recepción</a>
-      <a href="#reportes">Reportes</a>
-    </nav>
-    <div class="top-actions">
-      <button class="theme" id="theme" type="button" aria-label="Cambiar entre modo claro y oscuro">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
-      <a class="btn btn-small" href="https://putrefacto669.github.io/RoomDesk-Demo/">Entrar a la demo</a>
-    </div>
+    <a class="brand" href="#contenido" aria-label="RoomDesk, ir al inicio"><img src="img/roomdesk-emblema.webp" alt="" width="200" height="225"><span class="logo-word">RoomDesk</span></a>
+    <nav aria-label="Principal"><a href="#llaves">Funciones</a><a href="#jornada">Un día</a><a href="#entrar">Probar</a></nav>
+    <div class="top-actions"><button class="theme" type="button" data-theme-toggle aria-label="Cambiar entre modo claro y oscuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><a class="btn btn-small" href="https://putrefacto669.github.io/RoomDesk-Demo/">Entrar a la demo</a></div>
   </header>
 
   <main id="contenido">
     <section class="hero wrap">
-      <h1>RoomDesk</h1>
-      <div class="hero-main">
-        <div class="hero-copy">
-          <p class="lead">La recepción de tu hotel en una sola pantalla: quién llega, quién se va y qué habitación queda libre.</p>
-          <a class="btn" href="https://putrefacto669.github.io/RoomDesk-Demo/">Entrar a la demo</a>
-        </div>
-        <button class="desk" type="button" aria-label="El yeti de RoomDesk trabajando en su escritorio. Tocalo para que salude.">
+      <div class="hero-copy">
+        <img class="hero-emblem" src="img/roomdesk-emblema.webp" alt="" width="200" height="225">
+        <h1>RoomDesk</h1>
+        <p class="lead">La recepción de tu hotel en una sola pantalla: quién llega, quién se va, qué habitación queda libre y cuánto consumió cada huésped.</p>
+        <div class="cta"><a class="btn" href="https://putrefacto669.github.io/RoomDesk-Demo/" data-enter>Entrar a la demo</a><a class="btn btn-line" href="#llaves">Ver las funciones</a></div>
+      </div>
+      <div class="hero-art"><button class="desk" type="button" aria-label="El yeti de RoomDesk trabajando en su escritorio. Tocalo para que salude.">
           <span class="desk-art">
             <img class="desk-base" src="img/yeti-escritorio.webp" alt="" width="854" height="724">
             <svg class="desk-chart" viewBox="0 0 78 43" aria-hidden="true"><rect width="78" height="43" fill="#fff"/><rect x="0" y="4" width="22" height="3" rx="1.5" fill="#c3d1dc"/><polyline pathLength="1" points="4,37 14,28 23,32 33,21 43,26 54,13 64,18 74,7"/></svg>
@@ -53,175 +41,198 @@
             <span class="yp-eye" style="left:64.31%;top:31.67%;--s:2.7%"></span>
             <span class="yp-eye" style="left:69.94%;top:31.67%;--s:2.7%"></span>
           </span>
-        </button>
-      </div>
+        </button></div>
+    </section>
 
-      <div class="board-wrap">
-        <div class="board">
-          <div class="board-scroll" tabindex="0" role="group" aria-label="Calendario de ocupación de ejemplo">
-            <div class="gantt" id="gantt"></div>
+    <div class="ribbon" aria-hidden="true"><div class="ribbon-track"><span>Calendario</span><span>Huéspedes</span><span>Limpieza</span><span>Buscador</span><span>Consumos</span><span>Voucher Q y US$</span><span>Historial</span><span>Reportes PDF</span><span>Modo oscuro</span><span>Calendario</span><span>Huéspedes</span><span>Limpieza</span><span>Buscador</span><span>Consumos</span><span>Voucher Q y US$</span><span>Historial</span><span>Reportes PDF</span><span>Modo oscuro</span></div></div>
+
+    <section class="llaves wrap" id="llaves">
+      <div class="llaves-text">
+        <h2>Cada llave abre una función</h2>
+        <p>Como en el tablero de una recepción. Tomá una llave y te llevamos a la hora del día en que la usás. Todo lo que ves funciona: tocalo.</p>
+      </div>
+      <div class="board-keys">
+        <div class="yeti yeti-peek" data-yeti></div>
+        <nav class="rack" aria-label="Funciones de RoomDesk">
+          <p class="rack-title" aria-hidden="true">Recepción</p>
+          <a class="key" href="#llave-101" style="--d:0">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>101</b><span>Calendario</span><small>7:00</small></span>
+          </a><a class="key" href="#llave-102" style="--d:1">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>102</b><span>Huéspedes</span><small>9:00</small></span>
+          </a><a class="key" href="#llave-103" style="--d:2">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>103</b><span>Limpieza</span><small>11:00</small></span>
+          </a><a class="key" href="#llave-201" style="--d:3">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>201</b><span>Buscador</span><small>15:00</small></span>
+          </a><a class="key" href="#llave-202" style="--d:4">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>202</b><span>Consumos</span><small>19:00</small></span>
+          </a><a class="key" href="#llave-203" style="--d:5">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>203</b><span>Historial</span><small>21:00</small></span>
+          </a><a class="key" href="#llave-301" style="--d:6">
+            <span class="hook" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>
+            <span class="tag"><b>301</b><span>Reportes</span><small>22:00</small></span>
+          </a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="jornada" id="jornada" data-sky="dawn">
+      <div class="wrap">
+        <div class="j-head">
+          <h2>Un día en recepción</h2>
+          <p>Bajá con el día, del amanecer a la noche.</p>
+        </div>
+        <div class="j-line" aria-hidden="true"><span class="j-sun"></span></div>
+        <article class="step wide" id="llave-101" data-sky="dawn">
+          <div class="step-text">
+            <p class="step-key"><span>101</span>Calendario</p>
+            <p class="hour">7:00</p>
+            <h3>Abrís el calendario</h3>
+            <p>Cada habitación es una fila y cada estadía una barra. Ves de un vistazo quién está, quién llega y qué queda libre. Tocá un día libre para reservar: si choca con otra estadía, RoomDesk no te deja guardarla.</p>
           </div>
-          <p class="stay" id="stay" aria-live="polite">Tocá una reservación para ver sus datos.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="day wrap" id="dia">
-      <h2>Un día en recepción</h2>
-
-      <article class="moment">
-        <p class="hour">7:00</p>
-        <div class="moment-text">
-          <h3>Ves quién entra y quién sale</h3>
-          <p>Abrís el panel y los movimientos de hoy ya están ahí, con el nombre del huésped y su habitación.</p>
-        </div>
-        <ul class="slip">
-          <li><span><b>María Castillo</b>Hab. 201</span><em class="tag out">Sale hoy</em></li>
-          <li><span><b>Ana Morales</b>Hab. D1</span><em class="tag in">Llega hoy</em></li>
-          <li><span><b>Carlos Ramírez</b>Hab. 302</span><em class="tag">Alojado</em></li>
-        </ul>
-      </article>
-
-      <article class="moment">
-        <p class="hour">14:00</p>
-        <div class="moment-text">
-          <h3>Das la habitación correcta</h3>
-          <p>Si dos reservaciones chocan en la misma habitación, RoomDesk te avisa antes de guardar.</p>
-        </div>
-        <ul class="slip rooms" aria-label="Estado de las habitaciones de ejemplo">
-          <li class="free"><b>101</b>Libre</li><li class="busy"><b>102</b>Ocupada</li><li class="free"><b>103</b>Libre</li>
-          <li class="busy"><b>201</b>Ocupada</li><li class="fix"><b>202</b>Arreglo</li><li class="free"><b>S1</b>Libre</li>
-        </ul>
-      </article>
-
-      <article class="moment">
-        <p class="hour">19:00</p>
-        <div class="moment-text">
-          <h3>Anotás lo que consumen</h3>
-          <p>El minibar, el desayuno o un tour quedan cargados a la habitación y aparecen en los reportes.</p>
-        </div>
-        <ul class="slip">
-          <li><span><b>Cerveza Gallo x4</b>Hab. 101</span><strong>Q80.00</strong></li>
-          <li><span><b>Tour Volcán Pacaya</b>Hab. 302</span><strong>Q320.00</strong></li>
-          <li><span><b>Lavandería</b>Hab. D1</span><strong>Q60.00</strong></li>
-        </ul>
-      </article>
-    </section>
-
-    <section class="reports" id="reportes">
-      <div class="wrap reports-grid">
-        <div>
-          <h2>Y cerrás el día con un PDF</h2>
-          <p class="reports-lead">Elegís las fechas y descargás el reporte listo para imprimir. Hay seis:</p>
-          <ul class="kinds">
-            <li>Reservaciones</li><li>Ocupación</li><li>Huéspedes</li><li>Ingresos</li><li>Consumos</li><li>Canales</li>
-          </ul>
-        </div>
-        <div class="sheet-wrap" aria-hidden="true">
+          <div class="step-ui rv"><div class="board">
+          <div class="board-scroll" tabindex="0" role="group" aria-label="Calendario de ocupación de ejemplo">
+            <div class="gantt" data-gantt></div>
+          </div>
+          <p class="stay" data-stay aria-live="polite">Tocá una barra para ver la estadía, o un día libre para reservar.</p>
+        </div></div>
+        </article>
+        <article class="step " id="llave-102" data-sky="day">
+          <div class="step-text">
+            <p class="step-key"><span>102</span>Huéspedes</p>
+            <p class="hour">9:00</p>
+            <h3>Llega un huésped</h3>
+            <p>Lo registrás con su documento y su teléfono. El código del país se elige de una lista, así que no peleás con prefijos.</p>
+          </div>
+          <div class="step-ui rv"><div class="guest" data-guest>
+          <label>Huésped<span class="g-in">Sofía Méndez</span></label>
+          <label>Documento<span class="g-in">Pasaporte · G12345678</span></label>
+          <label>Teléfono
+            <span class="g-phone">
+              <select aria-label="Código de país">
+                <option value="+502">🇬🇹 +502</option><option value="+52" selected>🇲🇽 +52</option><option value="+503">🇸🇻 +503</option><option value="+1">🇺🇸 +1</option><option value="+34">🇪🇸 +34</option>
+              </select>
+              <span class="g-in" data-num></span>
+            </span>
+          </label>
+          <p class="g-ok" aria-live="polite"></p>
+        </div></div>
+        </article>
+        <article class="step " id="llave-103" data-sky="day">
+          <div class="step-text">
+            <p class="step-key"><span>103</span>Limpieza</p>
+            <p class="hour">11:00</p>
+            <h3>Revisás la limpieza</h3>
+            <p>Marcás cada habitación como limpia o por limpiar. Si alguien llega a una que sigue sucia, el panel te avisa.</p>
+          </div>
+          <div class="step-ui rv"><div data-hk>
+          <div class="hk-grid"><button class="hk-room" type="button" data-room="101" aria-pressed="false"><b>101</b><span>Limpia</span></button><button class="hk-room" type="button" data-room="102" aria-pressed="false"><b>102</b><span>Limpia</span></button><button class="hk-room" type="button" data-room="103" aria-pressed="false"><b>103</b><span>Limpia</span></button><button class="hk-room dirty" type="button" data-room="201" aria-pressed="true"><b>201</b><span>Por limpiar</span></button><button class="hk-room" type="button" data-room="202" aria-pressed="false"><b>202</b><span>Limpia</span></button><button class="hk-room" type="button" data-room="302" aria-pressed="false"><b>302</b><span>Limpia</span></button><button class="hk-room dirty" type="button" data-room="S1" aria-pressed="true"><b>S1</b><span>Por limpiar</span></button><button class="hk-room" type="button" data-room="D1" aria-pressed="false"><b>D1</b><span>Limpia</span></button></div>
+          <p class="hk-note" aria-live="polite"></p>
+        </div></div>
+        </article>
+        <article class="step " id="llave-201" data-sky="noon">
+          <div class="step-text">
+            <p class="step-key"><span>201</span>Buscador</p>
+            <p class="hour">15:00</p>
+            <h3>Buscás cualquier cosa</h3>
+            <p>Un solo buscador para huéspedes, habitaciones, reservas y consumos. Elegís dónde buscar y ves cuántos hay de cada cosa.</p>
+          </div>
+          <div class="step-ui rv"><div class="finder" data-search>
+          <input type="search" placeholder="¿Qué querés buscar?" aria-label="Buscar en la demo" value="">
+          <fieldset class="f-scope"><legend class="sr">Buscar en</legend><label><input type="checkbox" value="Huéspedes" checked> Huéspedes <em></em></label><label><input type="checkbox" value="Habitaciones" checked> Habitaciones <em></em></label><label><input type="checkbox" value="Reservas" checked> Reservas <em></em></label><label><input type="checkbox" value="Consumos" checked> Consumos <em></em></label></fieldset>
+          <ol aria-live="polite"></ol>
+        </div></div>
+        </article>
+        <article class="step " id="llave-202" data-sky="dusk">
+          <div class="step-text">
+            <p class="step-key"><span>202</span>Consumos</p>
+            <p class="hour">19:00</p>
+            <h3>Cargás los consumos</h3>
+            <p>Solo a habitaciones ocupadas, con el nombre del huésped. Al salir le imprimís un voucher con el total en quetzales y en dólares.</p>
+          </div>
+          <div class="step-ui rv"><div data-voucher class="v-wrap">
+          <div class="v-controls">
+            <label class="v-pick">Habitación ocupada
+              <select><option value="302">302 · Carlos Ramírez</option><option value="101">101 · Sofía Méndez</option><option value="D1">D1 · Ana Morales</option></select>
+            </label>
+            <button class="btn btn-small" type="button" data-print>Imprimir voucher</button>
+          </div>
+          <div class="voucher">
+            <p class="v-logo">RoomDesk</p>
+            <p class="v-sub" data-who></p>
+            <ul></ul>
+            <div class="v-tot"><p><span>Total</span><b data-tq></b></p><p><span>En dólares</span><b data-tu></b></p></div>
+            <label class="v-rate">Tipo de cambio (Q por US$) <input type="number" step="0.01" min="1" value="7.75" inputmode="decimal"></label>
+          </div>
+        </div></div>
+        </article>
+        <article class="step " id="llave-203" data-sky="night">
+          <div class="step-text">
+            <p class="step-key"><span>203</span>Historial</p>
+            <p class="hour">21:00</p>
+            <h3>Repasás el historial</h3>
+            <p>Cada movimiento del día queda anotado y separado por tipo: reservas, huéspedes, habitaciones, consumos y usuarios.</p>
+          </div>
+          <div class="step-ui rv"><div class="hist" data-hist>
+          <div class="h-chips" role="group" aria-label="Filtrar por tipo"><button class="chip" type="button" data-type="todo" aria-pressed="true">Todo <b></b></button><button class="chip" type="button" data-type="reservas" aria-pressed="false">Reservas <b></b></button><button class="chip" type="button" data-type="huespedes" aria-pressed="false">Huéspedes <b></b></button><button class="chip" type="button" data-type="habitaciones" aria-pressed="false">Habitaciones <b></b></button><button class="chip" type="button" data-type="consumos" aria-pressed="false">Consumos <b></b></button><button class="chip" type="button" data-type="usuarios" aria-pressed="false">Usuarios <b></b></button></div>
+          <ol><li data-type="reservas"><time>07:42</time><span>Reserva de Diego Paz en la 201</span><em>Reserva</em></li><li data-type="huespedes"><time>09:05</time><span>Registro de Sofía Méndez</span><em>Huésped</em></li><li data-type="habitaciones"><time>11:20</time><span>Hab. 201 marcada como limpia</span><em>Habitación</em></li><li data-type="consumos"><time>13:10</time><span>Tour Semuc Champey a la 302</span><em>Consumo</em></li><li data-type="usuarios"><time>15:30</time><span>Nuevo usuario: recepción tarde</span><em>Usuario</em></li><li data-type="consumos"><time>19:45</time><span>Cerveza Gallo x4 a la 101</span><em>Consumo</em></li><li data-type="reservas"><time>20:15</time><span>Paola Hernández confirmó la S1</span><em>Reserva</em></li></ol>
+        </div></div>
+        </article>
+        <article class="step " id="llave-301" data-sky="night">
+          <div class="step-text">
+            <p class="step-key"><span>301</span>Reportes</p>
+            <p class="hour">22:00</p>
+            <h3>Cerrás con un PDF</h3>
+            <p>Elegís las fechas y descargás el reporte listo para imprimir: reservaciones, ocupación, huéspedes, ingresos, consumos y canales.</p>
+          </div>
+          <div class="step-ui rv"><div class="sheet-wrap" aria-hidden="true">
           <div class="yeti yeti-sheet" data-yeti><svg class="y-paws" viewBox="0 0 272 24" aria-hidden="true" focusable="false"><g fill="#8ab6d6" stroke="#0a192f" stroke-width="2.5"><g><rect x="26" y="2" width="13" height="20" rx="6.5"/><rect x="38" y="2" width="13" height="21" rx="6.5"/><rect x="50" y="2" width="13" height="20" rx="6.5"/></g><g class="y-paw-r"><rect x="136" y="2" width="13" height="20" rx="6.5"/><rect x="148" y="2" width="13" height="21" rx="6.5"/><rect x="160" y="2" width="13" height="20" rx="6.5"/></g></g></svg></div>
           <div class="sheet">
-            <div class="sheet-head"><span>RoomDesk</span><small>Hotel Oasis</small></div>
+            <div class="sheet-head"><span>RoomDesk</span><small>Hotel Ejemplo</small></div>
             <p class="sheet-title">Reporte de Ingresos</p>
             <div class="sheet-kpis"><div><small>Ingresos totales</small><b>Q5,135.00</b></div><div><small>Hospedaje</small><b>Q4,525.00</b></div><div><small>Consumos</small><b>Q610.00</b></div></div>
             <div class="sheet-bars"><p><span>Hab. S1</span><i style="--w:100%"></i></p><p><span>Hab. 302</span><i style="--w:91%"></i></p><p><span>Hab. 201</span><i style="--w:48%"></i></p><p><span>Hab. 101</span><i style="--w:48%"></i></p></div>
             <div class="sheet-total"><span>Total</span><span>Q5,135.00</span></div>
           </div>
-        </div>
+        </div></div>
+        </article>
       </div>
     </section>
 
-    <section class="enter">
+    <section class="enter" id="entrar">
       <div class="wrap enter-grid">
         <div>
           <h2>El yeti te abre la puerta</h2>
           <p>Entrá con el usuario <b>admin</b> y la contraseña <b>1234</b>. No instalás nada y los datos son de ejemplo, así que tocá todo con confianza.</p>
-          <a class="btn btn-dark" id="enter-btn" href="https://putrefacto669.github.io/RoomDesk-Demo/">Entrar a la demo</a>
+          <a class="btn btn-dark" href="https://putrefacto669.github.io/RoomDesk-Demo/" data-enter>Entrar a la demo</a>
         </div>
-        <button class="yeti-pic yeti-enter" data-rig="enter" type="button" aria-label="Saludar al yeti">
+        <button class="yeti-pic yeti-enter " data-rig="door" type="button" aria-label="Saludar al yeti">
           <img src="img/yeti-bienvenida.webp" alt="" width="560" height="555" loading="lazy">
         </button>
       </div>
     </section>
   </main>
-
   <footer class="foot wrap">
     <span class="foot-brand"><img src="img/roomdesk-emblema.webp" alt="" width="200" height="225" loading="lazy"><span class="foot-logo">RoomDesk</span></span>
     <span>© 2026 Kawoq. Demo con datos de ejemplo.</span>
   </footer>
-
-  <template id="yeti-template"><svg viewBox="0 8 272 142" aria-hidden="true" focusable="false">
-<g class="y-arm">
-<path d="M172 172 C 192 150 200 122 204 92" fill="none" stroke="#0a192f" stroke-width="35" stroke-linecap="round"/>
-<path d="M172 172 C 192 150 200 122 204 92" fill="none" stroke="#e1f3ff" stroke-width="30" stroke-linecap="round"/>
-<g fill="#8ab6d6" stroke="#0a192f" stroke-width="2.5" stroke-linejoin="round">
-<rect x="184" y="44" width="13" height="34" rx="6.5" transform="rotate(-16 190 76)"/><rect x="199" y="38" width="13" height="38" rx="6.5"/><rect x="214" y="44" width="13" height="34" rx="6.5" transform="rotate(16 220 76)"/>
-<path d="M186 74 q19 -14 39 0 l-2 20 q-17 9 -35 0 z"/></g>
-<path d="M188 73 q18 -9 35 0 l-1 8 h-33 z" fill="#8ab6d6"/>
-<circle cx="205" cy="83" r="7" fill="#a9ddf3"/>
-</g>
-<g class="body">
-<path fill="#e1f3ff"
-d="M193.3,135.9c-5.8-8.4-15.5-13.9-26.5-13.9H151V72c0-27.6-22.4-50-50-50S51,44.4,51,72v50H32.1 c-10.6,0-20,5.1-25.8,13l0,78h187L193.3,135.9z" />
-<path fill="none" stroke="#0a192f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-d="M193.3,135.9 c-5.8-8.4-15.5-13.9-26.5-13.9H151V72c0-27.6-22.4-50-50-50S51,44.4,51,72v50H32.1c-10.6,0-20,5.1-25.8,13" />
-<path fill="#8ab6d6"
-d="M100,156.4c-22.9,0-43,11.1-54.1,27.7c15.6,10,34.2,15.9,54.1,15.9s38.5-5.8,54.1-15.9 C143,167.5,122.9,156.4,100,156.4z" />
-</g>
-<g class="y-ear y-ear-l">
-<g class="outerEar" fill="#8ab6d6" stroke="#0a192f" stroke-width="2.5">
-<circle cx="47" cy="83" r="11.5" />
-<path d="M46.3 78.9c-2.3 0-4.1 1.9-4.1 4.1 0 2.3 1.9 4.1 4.1 4.1" stroke-linecap="round"
-stroke-linejoin="round" />
-</g>
-<g class="earHair">
-<rect x="51" y="64" fill="#e1f3ff" width="15" height="35" />
-<path
-d="M53.4 62.8C48.5 67.4 45 72.2 42.8 77c3.4-.1 6.8-.1 10.1.1-4 3.7-6.8 7.6-8.2 11.6 2.1 0 4.2 0 6.3.2-2.6 4.1-3.8 8.3-3.7 12.5 1.2-.7 3.4-1.4 5.2-1.9"
-fill="#e1f3ff" stroke="#0a192f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-</g>
-</g>
-<g class="y-ear y-ear-r">
-<g class="outerEar" fill="#8ab6d6" stroke="#0a192f" stroke-width="2.5">
-<circle cx="155" cy="83" r="11.5" />
-<path d="M155.7 78.9c2.3 0 4.1 1.9 4.1 4.1 0 2.3-1.9 4.1-4.1 4.1" stroke-linecap="round"
-stroke-linejoin="round" />
-</g>
-<g class="earHair">
-<rect x="131" y="64" fill="#e1f3ff" width="20" height="35" />
-<path
-d="M148.6 62.8c4.9 4.6 8.4 9.4 10.6 14.2-3.4-.1-6.8-.1-10.1.1 4 3.7 6.8 7.6 8.2 11.6-2.1 0-4.2 0-6.3.2 2.6 4.1 3.8 8.3 3.7 12.5-1.2-.7 3.4-1.4 5.2-1.9"
-fill="#e1f3ff" stroke="#0a192f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-</g>
-</g>
-<path class="chin"
-d="M84.1 121.6c2.7 2.9 6.1 5.4 9.8 7.5l.9-4.5c2.9 2.5 6.3 4.8 10.2 6.5 0-1.9-.1-3.9-.2-5.8 3 1.2 6.2 2 9.7 2.5-.3-2.1-.7-4.1-1.2-6.1"
-fill="none" stroke="#0a192f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-<path class="face" fill="#8ab6d6"
-d="M134.5,46v35.5c0,21.815-15.446,39.5-34.5,39.5s-34.5-17.685-34.5-39.5V46" />
-<path class="hair" fill="#e1f3ff" stroke="#0a192f" stroke-width="2.5" stroke-linecap="round"
-stroke-linejoin="round"
-d="M81.457,27.929 c1.755-4.084,5.51-8.262,11.253-11.77c0.979,2.565,1.883,5.14,2.712,7.723c3.162-4.265,8.626-8.27,16.272-11.235 c-0.737,3.293-1.588,6.573-2.554,9.837c4.857-2.116,11.049-3.64,18.428-4.156-2.403,3.23-5.021,6.391-7.852,9.474" />
-<g class="eyebrow">
-<path fill="#e1f3ff"
-d="M138.142,55.064c-4.93,1.259-9.874,2.118-14.787,2.599c-0.336,3.341-0.776,6.689-1.322,10.037 c-4.569-1.465-8.909-3.222-12.996-5.226c-0.98,3.075-2.07,6.137-3.267,9.179c-5.514-3.067-10.559-6.545-15.097-10.329 c-1.806,2.889-3.745,5.73-5.816,8.515c-7.916-4.124-15.053-9.114-21.296-14.738l1.107-11.768h73.475V55.064z" />
-<path fill="#e1f3ff" stroke="#0a192f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-d="M63.56,55.102 c6.243,5.624,13.38,10.614,21.296,14.738c2.071-2.785,4.01-5.626,5.816-8.515c4.537,3.785,9.583,7.263,15.097,10.329 c1.197-3.043,2.287-6.104,3.267-9.179c4.087,2.004,8.427,3.761,12.996,5.226c0.545-3.348,0.986-6.696,1.322-10.037 c4.913-0.481,9.857-1.34,14.787-2.599" />
-</g>
-<g class="y-eyes"><g class="y-eye">
-<circle cx="85.5" cy="78.5" r="3.5" fill="#0a192f" />
-<circle cx="84" cy="76" r="1" fill="#fff" />
-</g>
-<g class="y-eye">
-<circle cx="114.5" cy="78.5" r="3.5" fill="#0a192f" />
-<circle cx="113" cy="76" r="1" fill="#fff" />
-</g>
-</g>
-<g class="y-mouth-rest"><path d="M100.2,101c-0.4,0-1.4,0-1.8,0c-2.7-0.3-5.3-1.1-8-2.5c-0.7-0.3-0.9-1.2-0.6-1.8 c0.2-0.5,0.7-0.7,1.2-0.7c0.2,0,0.5,0.1,0.6,0.2c3,1.5,5.8,2.3,8.6,2.3s5.7-0.7,8.6-2.3c0.2-0.1,0.4-0.2,0.6-0.2 c0.5,0,1,0.3,1.2,0.7c0.4,0.7,0.1,1.5-0.6,1.9c-2.6,1.4-5.3,2.2-7.9,2.5C101.7,101,100.5,101,100.2,101z" fill="#476072" stroke="#0a192f" stroke-width="2.5" stroke-linejoin="round"/></g>
-<g class="y-mouth-open"><path d="M100 110.2c-9 0-16.2-7.3-16.2-16.2 0-2.3 1.9-4.2 4.2-4.2h24c2.3 0 4.2 1.9 4.2 4.2 0 9-7.2 16.2-16.2 16.2z" fill="#476072" stroke="#0a192f" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="100" cy="106" rx="7" ry="3.6" fill="#cc4a6c"/></g>
-<path class="nose"
-d="M97.7 79.9h4.7c1.9 0 3 2.2 1.9 3.7l-2.3 3.3c-.9 1.3-2.9 1.3-3.8 0l-2.3-3.3c-1.3-1.6-.2-3.7 1.8-3.7z"
-fill="#0a192f" />
-<path d="M6.3 135.9V216M193.3 135.9V216" fill="none" stroke="#0a192f" stroke-width="2.5"/></svg></template>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // El cielo de la jornada cambia según la hora que estás leyendo.
+      const j = document.getElementById('jornada');
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) j.dataset.sky = e.target.dataset.sky; }), { rootMargin: '-45% 0px -45% 0px' });
+      document.querySelectorAll('.step').forEach(s => io.observe(s));
+      // La llave se balancea al tocarla y el yeti se alegra.
+      document.querySelectorAll('.key').forEach(k => k.addEventListener('click', () => {
+        k.classList.remove('swing'); void k.offsetWidth; k.classList.add('swing');
+        document.dispatchEvent(new CustomEvent('rd:cheer'));
+      }));
+    });
+  </script>
 </body>
-
 </html>
