@@ -46,7 +46,7 @@ h1, h2, .hour, .kinds, .foot-logo { font-family: var(--display); font-weight: 90
 h2 { font-size: clamp(2.2rem, 5vw, 4.1rem); line-height: 1.08; text-wrap: balance; }
 h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 600; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border-radius: 14px; background: #2b6488; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .2s, transform .2s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border: 0; border-radius: 14px; cursor: pointer; background: #2b6488; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .2s, transform .2s; }
 .btn:hover { background: #235473; transform: translateY(-2px); }
 .btn:active { transform: none; }
 .btn-small { min-height: 44px; padding: 0 18px; font-size: .95rem; }
@@ -59,11 +59,11 @@ h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 600; }
 .gantt { min-width: max(700px, 100%); }
 .g-row { display: grid; grid-template-columns: 92px repeat(7, 1fr); min-height: 58px; border-bottom: 1px solid var(--line); position: relative; }
 .g-row > span { border-left: 1px solid var(--line); grid-row: 1; }
-.g-room { padding: 9px 16px; font-weight: 600; line-height: 1.25; font-size: .95rem; grid-row: 1; }
+.g-room { padding: 9px 16px; font-weight: 600; line-height: 1.25; font-size: .95rem; grid-row: 1; position: sticky; left: 0; z-index: 2; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
 .g-room small { display: block; color: var(--muted); font-weight: 400; font-size: .78rem; }
 .g-head { min-height: 0; }
 .g-head > * { padding: 10px 6px; text-align: center; font-size: .95rem; font-weight: 600; }
-.g-head .g-room { text-align: left; padding-left: 16px; padding-right: 0; font-size: .82rem; align-self: center; }
+.g-head .g-room { text-align: left; padding-left: 16px; padding-right: 0; font-size: .82rem; align-self: stretch; display: flex; align-items: center; }
 .g-head small { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
 .g-row .today { background: color-mix(in srgb, var(--brand) 22%, transparent); }
 .g-bar { grid-row: 1; align-self: center; height: 42px; border: 0; border-left: 5px solid var(--blue); border-radius: 9px; background: var(--stay-now); text-align: left; padding: 0 10px; font-size: .86rem; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; margin-inline: 2px; animation: unroll .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(.25s + var(--i) * .09s); transform-origin: left; }
@@ -249,6 +249,8 @@ img { max-width: 100%; }
 .chip b { font-variant-numeric: tabular-nums; opacity: .7; font-weight: 600; }
 .theme { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .theme:hover { background: var(--band); }
+.theme .sun, [data-theme="dark"] .theme .moon { display: none; }
+[data-theme="dark"] .theme .sun { display: block; }
 
 /* Voucher de consumos */
 .voucher { background: #fff; color: #24384a; border-radius: 6px; padding: 20px 20px 16px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .45); font-size: .86rem; line-height: 1.35;
