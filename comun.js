@@ -40,11 +40,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const stay = gantt.parentElement.parentElement.querySelector('[data-stay]');
     const scroller = gantt.parentElement;
     const rooms = [
-      ['101', 'Doble', [['Sofía Méndez', 0, 3, 'Directo Web', '']]],
+      ['101', 'Doble', [['Sofía Méndez', 0, 3, 'RoomBooking', '']]],
       ['201', 'Triple', [['María Castillo', -2, 0, 'Booking.com', ''], ['Diego Paz', 1, 4, 'Airbnb', 'next']]],
       ['302', 'Cuádruple', [['Carlos Ramírez', -1, 2, 'Airbnb', '']]],
-      ['S1', 'Suite', [['Paola Hernández', 2, 4, 'Directo Web', 'wait']]],
-      ['D1', 'Dorm', [['Ana Morales', 0, 1, 'Directo Web', '']]],
+      ['S1', 'Suite', [['Paola Hernández', 2, 4, 'RoomBooking', 'wait']]],
+      ['D1', 'Dorm', [['Ana Morales', 0, 1, 'RoomBooking', '']]],
     ];
     const say = (...parts) => stay && stay.replaceChildren(...parts);
     // Cada fila guarda sus estadías: así el choque se calcula igual al tocar un día libre que al arrastrar.
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Tocar un día libre crea una reserva pendiente; uno ocupado avisa del choque.
         cell.addEventListener('click', () => {
           if (clash(row, n, n + 1)) { say(el('b', '', `Choque en la ${number}: `), 'ese día ya está ocupado. RoomDesk no deja guardar dos reservas encima.'); return; }
-          addStay(row, 'Reserva nueva', n, n + 1, 'Directo Web', 'wait', 0);
+          addStay(row, 'Reserva nueva', n, n + 1, 'RoomBooking', 'wait', 0);
           made++;
           say(el('b', '', 'Listo: '), `reservaste la ${number} para el ${short(date(n))}. ${made > 1 ? `Ya van ${made} nuevas.` : 'Tocá otro día libre, o arrastrá una barra para moverla.'}`);
           document.dispatchEvent(new CustomEvent('rd:cheer'));
@@ -215,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ['Huéspedes', 'María Castillo', 'Guatemala · +502'], ['Huéspedes', 'Sofía Méndez', 'México · +52'], ['Huéspedes', 'Carlos Ramírez', 'El Salvador · +503'],
       ['Huéspedes', 'Ana Morales', 'Guatemala · +502'], ['Huéspedes', 'Diego Paz', 'Honduras · +504'], ['Huéspedes', 'Paola Hernández', 'España · +34'],
       ['Habitaciones', 'Hab. 101 · Doble', 'Ocupada'], ['Habitaciones', 'Hab. 201 · Triple', 'Por limpiar'], ['Habitaciones', 'Hab. 302 · Cuádruple', 'Ocupada'], ['Habitaciones', 'Hab. S1 · Suite', 'Libre'], ['Habitaciones', 'Hab. D1 · Dorm', 'Ocupada'],
-      ['Reservas', 'Diego Paz → 201', 'Airbnb'], ['Reservas', 'Paola Hernández → S1', 'Directo Web'], ['Reservas', 'Sofía Méndez → 101', 'Directo Web'],
+      ['Reservas', 'Diego Paz → 201', 'Airbnb'], ['Reservas', 'Paola Hernández → S1', 'RoomBooking'], ['Reservas', 'Sofía Méndez → 101', 'RoomBooking'],
       ['Consumos', 'Tour Semuc Champey', 'Hab. 302 · Q320'], ['Consumos', 'Cerveza Gallo x4', 'Hab. 101 · Q80'], ['Consumos', 'Lavandería', 'Hab. 302 · Q60'], ['Consumos', 'Café de Cobán', 'Hab. D1 · Q25'],
     ];
     const input = $('input[type="search"]', f), out = $('ol', f), boxes = $$('.f-scope input', f);

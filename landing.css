@@ -167,8 +167,8 @@ html { overflow-x: clip; }
   .fund .btn { width: 100%; }
 }
 
-/* Barra: logo + menú + botones necesitan ~800px; más angosto, el menú se oculta antes de apretarse. */
-@media (max-width: 820px) {
+/* Barra: logo + menú + idioma + botones necesitan ~920px; más angosto, el menú se oculta antes de apretarse. */
+@media (max-width: 940px) {
   .top nav { display: none; }
   .top-actions { margin-left: auto; }
 }
@@ -198,4 +198,12 @@ html { overflow-x: clip; }
   .j-line { left: 12px; }
   .step.wide .step-text { grid-template-columns: minmax(0, 1fr); }
   .step.wide .step-text > p:last-child { grid-column: 1; grid-row: auto; margin-top: 10px; }
+}
+/* Celulares angostos: idioma, tema y demo entran en una sola línea. */
+@media (max-width: 400px) {
+  .top { gap: 8px; }
+  .top .brand img { height: 36px; }
+  .top-actions { gap: 2px; }
+  .top .lang .lg-opt { min-width: 24px; }
+  .top .btn-small { padding-inline: 10px; font-size: .82rem; white-space: nowrap; }
 }
