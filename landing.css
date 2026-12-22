@@ -79,7 +79,9 @@ html { overflow-x: clip; }
 .step-text { position: sticky; top: 110px; }
 .step-key { display: inline-flex; align-items: center; gap: 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
 .step-key span { width: 40px; height: 44px; display: grid; place-items: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #86b3cf; color: #17222c; font: 900 .82rem/1 var(--display); letter-spacing: 0; }
-.step .hour { font-size: clamp(2.8rem, 5.4vw, 4.6rem); line-height: 1; color: var(--brand); }
+.step .hour { font-size: clamp(2.8rem, 5.4vw, 4.6rem); line-height: 1; color: var(--brand-ink); }
+/* El nombre grande de arriba es el logotipo: queda con el celeste de la marca. */
+.hero h1 { color: var(--brand); }
 .step h3 { margin-top: 10px; font-size: clamp(1.35rem, 2vw, 1.7rem); }
 .step-text > p:last-child { margin-top: 10px; color: var(--muted); max-width: 42ch; }
 .step-ui { background: color-mix(in srgb, var(--paper) 55%, transparent); border: 1px solid var(--line); border-radius: 22px; padding: clamp(16px, 2.2vw, 26px); box-shadow: 0 24px 50px -32px rgba(36, 56, 74, .45); }
