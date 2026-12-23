@@ -16,6 +16,7 @@
   const login = $('[data-login]'), form = $('form', login), loginError = $('.login-error', login);
   const app = $('[data-app]'), scroll = $('[data-scroll]'), gantt = $('[data-gantt]');
   const info = $('[data-info]'), announce = $('[data-announce]'), toastBox = $('[data-toast]'), rango = $('[data-range]');
+  const dlgReservar = $('[data-reservar]'), dlgConfirmar = $('[data-confirmar]'), botonCancelar = $('[data-cancel]');
 
   // ---------- Sesión (tokens de ASP.NET Core Identity) ----------
   const CLAVE = 'roomdesk_sesion';
@@ -70,6 +71,9 @@
   function salir(mensaje) {
     sesion.set(null);
     S.reservas = [];
+    dlgReservar.close();
+    dlgConfirmar.close();
+    limpiarSeleccion();
     mostrarLogin(mensaje);
   }
 
@@ -119,7 +123,7 @@
   const S = {
     inicio: hoy() - 2, tipos: new Map(), habitaciones: [], reservas: [],
     filas: [], filaDe: new Map(), filaLibre: null, m: null, capa: null,
-    seleccion: null, presion: null, arrastre: null, guardando: 0, recargarLuego: false,
+    seleccion: null, presion: null, arrastre: null, guardando: 0, recargarLuego: false, pedido: 0,
   };
 
   async function abrir() {
@@ -132,19 +136,26 @@
   async function cargar() {
     // Nunca recargamos en medio de un arrastre o de un guardado: cambiaría la reserva debajo del dedo.
     if (S.arrastre || S.presion || S.guardando) { S.recargarLuego = true; return; }
+    const pedido = ++S.pedido; // si llegan dos respuestas cruzadas, vale solo la del último pedido
     const desde = aIso(S.inicio - MARGEN), hasta = aIso(S.inicio + DIAS + MARGEN);
     try {
       const [tipos, habitaciones, reservas] = await Promise.all([
         llamar('/tipos'), llamar('/habitaciones'), llamar(`/reservas?desde=${desde}&hasta=${hasta}`),
       ]);
+      if (pedido !== S.pedido) return;
       if (S.arrastre || S.presion || S.guardando) { S.recargarLuego = true; return; }
       S.tipos = new Map(tipos.map(t => [t.id, t]));
       const esDorm = h => S.tipos.get(h.tipoHabitacionId)?.clase === 'Dormitorio' ? 1 : 0;
       S.habitaciones = habitaciones.sort((a, b) => esDorm(a) - esDorm(b) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
       S.reservas = reservas;
       dibujar();
+      if (S.seleccion) {
+        // La reserva elegida pudo cambiar, o pudo cancelarla otra persona.
+        const r = S.reservas.find(x => x.id === S.seleccion);
+        r ? seleccionar(r) : limpiarSeleccion();
+      }
     } catch (e) {
-      if (e.status !== 401) avisar(e.message, true);
+      if (pedido === S.pedido && e.status !== 401) avisar(e.message, true);
     }
   }
 
@@ -232,7 +243,7 @@
 
     if (!S.filas.length) frag.append(el('p', 'p-empty', 'Este hotel todavía no tiene habitaciones cargadas.'));
     for (const f of S.filas) {
-      const fila = el('div', 'p-row' + (f.tipo === 'grupo' ? ' is-group' : f.tipo === 'libre' ? ' is-free' : f.activa ? '' : ' is-off'));
+      const fila = el('div', 'p-row' + (f.tipo === 'grupo' ? ' is-group' : f.tipo === 'libre' ? ' is-free' : f.activa ? ' is-unit' : ' is-off'));
       fila.style.height = `${f.alto}px`;
       const etiqueta = el('div', 'p-label', f.nombre);
       etiqueta.append(el('small', '', f.tipo === 'unidad' && !f.activa ? 'Fuera de servicio' : f.sub));
@@ -300,6 +311,14 @@
     const a = aNum(r.entrada), z = aNum(r.salida), h = hoy();
     const estado = z <= h ? 'Ya salió.' : a <= h ? 'Está en casa.' : a === h + 1 ? 'Llega mañana.' : 'Por llegar.';
     info.replaceChildren(el('b', '', r.huesped), ` · ${lugar(r.unidadId)} · entra el ${corta(a)}, sale el ${corta(z)} · ${noches(a, z)} · ${ORIGEN[r.origen] || r.origen}. ${estado}`);
+    botonCancelar.hidden = z <= h; // una estadía que ya terminó es historial
+  }
+
+  function limpiarSeleccion() {
+    S.seleccion = null;
+    gantt.querySelectorAll('.bar.is-selected').forEach(b => b.classList.remove('is-selected'));
+    info.textContent = 'Tocá una reserva para ver sus datos.';
+    botonCancelar.hidden = true;
   }
 
   // ---------- Choques (chequeo rápido en el navegador; el que decide es el servidor) ----------
@@ -478,7 +497,11 @@
     if (!p || e.pointerId !== p.id) return;
     clearTimeout(p.timer);
     S.presion = null;
-    if (p.listo) soltar();
+    if (p.listo) {
+      recienSoltada = true; // el click que llega al soltar no es para reservar
+      setTimeout(() => { recienSoltada = false; }, 0);
+      soltar();
+    }
     else { seleccionar(p.r); despues(); }
   });
 
@@ -587,6 +610,185 @@
   gantt.addEventListener('focusout', e => {
     if (S.arrastre?.teclado && e.target === S.arrastre.b && !S.guardando) { e.target.classList.remove('is-picked'); cancelar(); }
   });
+
+  // ---------- Reserva nueva ----------
+  const formReserva = $('form', dlgReservar), errorReserva = $('.d-error', dlgReservar);
+  const resultados = $('[data-resultados]'), notaHuesped = $('[data-huesped]'), camposNuevo = $('[data-nuevo]');
+  let huesped = null; // el huésped elegido de la lista; null = se crea uno con lo que está escrito
+  let recienSoltada = false, timerBuscar = 0, busqueda = 0;
+
+  function abrirReserva({ unidadId = null, dia = hoy() } = {}) {
+    if (!S.habitaciones.length) { avisar('Todavía no hay habitaciones para reservar.', true); return; }
+    formReserva.reset();
+    errorReserva.textContent = '';
+    elegirHuesped(null);
+    formReserva.entrada.value = aIso(dia);
+    formReserva.salida.value = aIso(dia + 1);
+    formReserva.salida.min = aIso(dia + 1);
+    llenarLugares(unidadId ? `u:${unidadId}` : '');
+    dlgReservar.showModal();
+    formReserva.nombre.focus();
+  }
+
+  /** Lista de lugares por tipo, con los ocupados deshabilitados para las fechas elegidas. */
+  function llenarLugares(elegido) {
+    const f = formReserva, a = f.entrada.value && aNum(f.entrada.value), b = f.salida.value && aNum(f.salida.value);
+    const grupos = [...S.tipos.values()].map(t => {
+      const g = el('optgroup');
+      g.label = t.nombre;
+      for (const fila of S.filas) {
+        if (fila.tipo !== 'unidad' || fila.tipoHab?.id !== t.id || !fila.activa) continue;
+        const ocupada = a && b && choque({}, { unidadId: fila.unidadId, a, b });
+        const o = new Option(fila.lugar.replace(/^la /, '') + (ocupada ? ' · ocupada' : ''), `u:${fila.unidadId}`);
+        o.dataset.tipo = t.id;
+        o.disabled = !!ocupada;
+        g.append(o);
+      }
+      if (!g.children.length) return null;
+      const sin = new Option(`${t.nombre}, sin asignar todavía`, `t:${t.id}`);
+      sin.dataset.tipo = t.id;
+      g.append(sin);
+      return g;
+    }).filter(Boolean);
+    const vacia = new Option('Elegí dónde se queda', '');
+    f.lugar.replaceChildren(vacia, ...grupos);
+    f.lugar.value = elegido;
+    if (f.lugar.selectedIndex < 0) f.lugar.value = '';
+  }
+
+  function elegirHuesped(h) {
+    huesped = h;
+    clearTimeout(timerBuscar);
+    busqueda++; // descarta búsquedas que sigan en camino
+    resultados.hidden = true;
+    camposNuevo.hidden = !!h;
+    if (h) formReserva.nombre.value = h.nombre;
+    notaHuesped.textContent = h ? `Huésped registrado${h.telefono ? ` · ${h.telefono}` : ''}${h.documento ? ` · ${h.documento}` : ''}.` : 'Si no está en la lista, se registra como huésped nuevo.';
+  }
+
+  formReserva.nombre.addEventListener('input', () => {
+    elegirHuesped(null);
+    const texto = formReserva.nombre.value.trim(), turno = busqueda;
+    if (texto.length < 2) return;
+    timerBuscar = setTimeout(async () => {
+      try {
+        const lista = await llamar(`/huespedes?buscar=${encodeURIComponent(texto)}`);
+        if (turno !== busqueda) return;
+        resultados.replaceChildren(...lista.map(h => {
+          const li = el('li'), b = el('button', '', h.nombre);
+          b.type = 'button';
+          b.append(el('small', '', h.telefono || h.documento || h.pais || ''));
+          b.addEventListener('click', () => { elegirHuesped(h); formReserva.entrada.focus(); });
+          li.append(b);
+          return li;
+        }));
+        resultados.hidden = !lista.length;
+      } catch (e) {
+        if (turno === busqueda && e.status !== 401) errorReserva.textContent = e.message;
+      }
+    }, 250);
+  });
+
+  formReserva.entrada.addEventListener('change', () => {
+    const f = formReserva;
+    if (f.entrada.value) {
+      const minimo = aIso(aNum(f.entrada.value) + 1);
+      f.salida.min = minimo;
+      if (!f.salida.value || f.salida.value < minimo) f.salida.value = minimo;
+    }
+    llenarLugares(f.lugar.value);
+  });
+  formReserva.salida.addEventListener('change', () => llenarLugares(formReserva.lugar.value));
+
+  formReserva.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = formReserva, boton = $('[type="submit"]', f);
+    if (boton.disabled) return;
+    const nombre = f.nombre.value.trim(), entrada = f.entrada.value, salida = f.salida.value, opcion = f.lugar.selectedOptions[0];
+    const unidadId = f.lugar.value.startsWith('u:') ? f.lugar.value.slice(2) : null;
+    const falta = !nombre ? ['Escribí el nombre del huésped.', f.nombre]
+      : !entrada ? ['Elegí la fecha de entrada.', f.entrada]
+      : !salida || salida <= entrada ? ['La salida tiene que ser después de la entrada.', f.salida]
+      : !f.lugar.value ? ['Elegí una habitación o cama.', f.lugar] : null;
+    const ocupada = !falta && choque({}, { unidadId, a: aNum(entrada), b: aNum(salida) });
+    if (falta || ocupada) {
+      errorReserva.textContent = falta ? falta[0] : `${ocupada}. Elegí otra habitación u otras fechas.`;
+      (falta ? falta[1] : f.lugar).focus();
+      return;
+    }
+    const tipoHabitacionId = opcion.dataset.tipo;
+    boton.disabled = true;
+    errorReserva.textContent = '';
+    try {
+      // Si la reserva falla después de registrar al huésped, queda elegido: reintentar no lo duplica.
+      if (!huesped) elegirHuesped(await llamar('/huespedes', { method: 'POST', body: { nombre, telefono: f.telefono.value, documento: f.documento.value } }));
+      const r = await llamar('/reservas', { method: 'POST', body: { tipoHabitacionId, unidadId, huespedId: huesped.id, entrada, salida } });
+      dlgReservar.close();
+      const a = aNum(r.entrada);
+      if (a < S.inicio || a >= S.inicio + DIAS) S.inicio = a - 2; // que se vea en pantalla
+      S.seleccion = r.id;
+      avisar(`Listo: reservaste ${unidadId ? lugar(unidadId) : `${S.tipos.get(tipoHabitacionId).nombre}, sin asignar,`} para ${r.huesped}, del ${corta(a)} al ${corta(aNum(r.salida))}.`);
+      await cargar();
+    } catch (er) {
+      errorReserva.textContent = er.message;
+      if (er.status === 409) cargar(); // alguien ocupó el lugar: mostramos cómo quedó
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  // Tocar un día libre de una fila abre la reserva con esa habitación y esa fecha.
+  gantt.addEventListener('click', e => {
+    if (recienSoltada || S.arrastre || S.guardando) return;
+    const fila = S.filas.find(f => f.tipo === 'unidad' && f.el === e.target);
+    if (!fila) return; // una barra, la etiqueta, un dorm o "sin asignar"
+    if (!fila.activa) { avisar(`${fila.lugar} está fuera de servicio.`, true); return; }
+    const dia = S.inicio + Math.floor((e.clientX - S.capa.getBoundingClientRect().left) / S.m.col);
+    abrirReserva({ unidadId: fila.unidadId, dia });
+  });
+  $('[data-new]').addEventListener('click', () => abrirReserva());
+
+  // ---------- Cancelar una reserva ----------
+  const formCancelar = $('form', dlgConfirmar), errorCancelar = $('.d-error', dlgConfirmar);
+  let porCancelar = null; // copia de lo que el recepcionista vio al abrir la ventana, con su versión
+
+  botonCancelar.addEventListener('click', () => {
+    const r = S.reservas.find(x => x.id === S.seleccion);
+    if (!r || S.guardando) return;
+    porCancelar = { ...r };
+    errorCancelar.textContent = '';
+    $('[data-detalle]').textContent = descripcion(r);
+    // Todavía no hay conexión con los canales: cancelar acá no cancela allá.
+    const canal = $('[data-canal]');
+    canal.hidden = r.origen === 'Directa';
+    canal.textContent = canal.hidden ? '' : `Esta reserva entró por ${ORIGEN[r.origen] || r.origen}. Cancelala también allá: RoomDesk todavía no les avisa.`;
+    dlgConfirmar.showModal();
+  });
+
+  formCancelar.addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = porCancelar, boton = $('[type="submit"]', formCancelar);
+    if (boton.disabled) return;
+    boton.disabled = true;
+    errorCancelar.textContent = '';
+    try {
+      await llamar(`/reservas/${r.id}/cancelar`, { method: 'POST', body: { version: r.version } });
+      dlgConfirmar.close();
+      limpiarSeleccion();
+      avisar(`Cancelaste la reserva de ${r.huesped}.`);
+      await cargar();
+    } catch (er) {
+      if (er.motivo === 'Desactualizada') {
+        dlgConfirmar.close();
+        avisar('Otra persona cambió esta reserva hace un momento. Revisá cómo quedó antes de cancelarla.', true);
+        cargar();
+      } else errorCancelar.textContent = er.message;
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  for (const d of [dlgReservar, dlgConfirmar]) $('[data-cerrar]', d).addEventListener('click', () => d.close());
 
   // ---------- Avisos ----------
   let timerAviso = 0;
