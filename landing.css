@@ -27,7 +27,7 @@ html { overflow-x: clip; }
 
 /* Cinta de funciones */
 .ribbon { overflow: hidden; background: #2b6488; color: #F5EEDD; transform: rotate(-1.2deg); margin-inline: -10px; box-shadow: 0 14px 30px -18px rgba(36, 56, 74, .6); }
-.ribbon-track { display: flex; width: max-content; animation: ribbon 34s linear infinite; }
+.ribbon-track { display: flex; width: max-content; animation: ribbon 50s linear infinite; }
 .ribbon span { font: 900 1.3rem/1 var(--display); padding: 16px 22px; white-space: nowrap; }
 .ribbon span::after { content: '✦'; margin-left: 44px; color: #86b3cf; font-family: var(--body); }
 @keyframes ribbon { to { transform: translateX(-50%); } }
@@ -185,4 +185,26 @@ html { overflow-x: clip; }
   .j-line { left: 12px; }
   .step.wide .step-text { grid-template-columns: 1fr; }
   .step.wide .hour { grid-row: auto; }
+}
+
+/* ---------- Y además: lo que se sumó en la beta ---------- */
+.hero-also { margin-top: 14px; font-size: .95rem; color: var(--muted); }
+.hero-also a, .plan-try { color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
+.plan-try { display: inline-block; margin: -10px 0 18px; font-size: .92rem; }
+.extras { padding-block: clamp(70px, 9vw, 120px) 0; }
+.extras-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(30px, 4vw, 48px); }
+.extra { padding: 22px 22px 20px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 20px 40px -34px rgba(36, 56, 74, .5); }
+.extra svg { width: 34px; height: 34px; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 26%, transparent); fill: none; stroke: var(--blue); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.extra h3 { margin-top: 12px; font-size: 1.08rem; line-height: 1.25; color: var(--ink); }
+.extra p { margin-top: 6px; font-size: .95rem; line-height: 1.45; color: var(--muted); }
+.extras-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+.extras-note { max-width: 60ch; margin: 14px auto 0; text-align: center; font-size: .92rem; color: var(--muted); }
+@media (max-width: 900px) { .extras-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .extras-grid { grid-template-columns: minmax(0, 1fr); } .extras-cta .btn { width: 100%; white-space: normal; } }
+@media (max-width: 560px) {
+  .extras-grid { gap: 10px; }
+  .extra { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 14px; padding: 16px; border-radius: 16px; }
+  .extra svg { grid-row: span 2; }
+  .extra h3 { margin-top: 0; font-size: 1rem; }
+  .extra p { margin-top: 3px; font-size: .9rem; }
 }
