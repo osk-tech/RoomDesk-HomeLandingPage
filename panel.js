@@ -71,8 +71,7 @@
   function salir(mensaje) {
     sesion.set(null);
     S.reservas = [];
-    dlgReservar.close();
-    dlgConfirmar.close();
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
     limpiarSeleccion();
     mostrarLogin(mensaje);
   }
@@ -124,16 +123,21 @@
     inicio: hoy() - 2, tipos: new Map(), habitaciones: [], reservas: [],
     filas: [], filaDe: new Map(), filaLibre: null, m: null, capa: null,
     seleccion: null, presion: null, arrastre: null, guardando: 0, recargarLuego: false, pedido: 0,
+    vista: 'calendario', // o 'tarifas' (tarifas.js); las dos comparten S.inicio
   };
 
   async function abrir() {
     if (!sesion.get()) { mostrarLogin(); return; }
     login.hidden = true;
     app.hidden = false;
-    await cargar();
+    await recargar();
   }
 
+  /** Recarga la pantalla que se está viendo. */
+  const recargar = () => S.vista === 'tarifas' ? window.RDPanel.tarifas.cargar() : cargar();
+
   async function cargar() {
+    if (S.vista !== 'calendario') return;
     // Nunca recargamos en medio de un arrastre o de un guardado: cambiaría la reserva debajo del dedo.
     if (S.arrastre || S.presion || S.guardando) { S.recargarLuego = true; return; }
     const pedido = ++S.pedido; // si llegan dos respuestas cruzadas, vale solo la del último pedido
@@ -142,7 +146,7 @@
       const [tipos, habitaciones, reservas] = await Promise.all([
         llamar('/tipos'), llamar('/habitaciones'), llamar(`/reservas?desde=${desde}&hasta=${hasta}`),
       ]);
-      if (pedido !== S.pedido) return;
+      if (pedido !== S.pedido || S.vista !== 'calendario') return;
       if (S.arrastre || S.presion || S.guardando) { S.recargarLuego = true; return; }
       S.tipos = new Map(tipos.map(t => [t.id, t]));
       const esDorm = h => S.tipos.get(h.tipoHabitacionId)?.clase === 'Dormitorio' ? 1 : 0;
@@ -264,7 +268,11 @@
     frag.append(S.capa);
     gantt.replaceChildren(frag);
 
-    const a = fecha(S.inicio), z = fecha(S.inicio + DIAS - 1);
+    if (S.vista === 'calendario') mostrarRango(S.inicio, S.inicio + DIAS - 1);
+  }
+
+  function mostrarRango(desde, hasta) {
+    const a = fecha(desde), z = fecha(hasta);
     rango.textContent = `${a.getUTCDate()} ${MES[a.getUTCMonth()]} – ${z.getUTCDate()} ${MES[z.getUTCMonth()]} ${z.getUTCFullYear()}`;
   }
 
@@ -802,11 +810,11 @@
   const decir = texto => { announce.textContent = texto; };
 
   // ---------- Barra superior ----------
-  const mover = dias => { S.inicio += dias; cargar(); };
+  const mover = dias => { S.inicio += dias; recargar(); };
   $('[data-prev]').addEventListener('click', () => mover(-7));
   $('[data-next]').addEventListener('click', () => mover(7));
-  $('[data-today]').addEventListener('click', () => { S.inicio = hoy() - 2; cargar(); scroll.scrollTo({ left: 0 }); });
-  $('[data-reload]').addEventListener('click', () => cargar());
+  $('[data-today]').addEventListener('click', () => { S.inicio = hoy() - 2; recargar(); document.querySelectorAll('.p-scroll').forEach(s => s.scrollTo({ left: 0 })); });
+  $('[data-reload]').addEventListener('click', () => recargar());
   $('[data-logout]').addEventListener('click', () => salir());
   $('[data-theme-toggle]').addEventListener('click', () => {
     const root = document.documentElement, next = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -814,14 +822,29 @@
     try { localStorage.setItem('roomdesk_theme', next); } catch (e) { }
   });
 
+  // ---------- Pantallas: calendario y tarifas ----------
+  document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
+    if (S.vista === b.dataset.ir) return;
+    S.vista = b.dataset.ir;
+    const enTarifas = S.vista === 'tarifas';
+    document.querySelectorAll('[data-ir]').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+    $('[data-calendario]').hidden = $('[data-hint]').hidden = $('[data-new]').hidden = enTarifas;
+    $('[data-tarifas]').hidden = $('[data-tarifa-nueva]').hidden = !enTarifas;
+    document.title = `RoomDesk — ${enTarifas ? 'Tarifas' : 'Calendario'}`;
+    recargar();
+  }));
+
   // Otro recepcionista pudo haber cambiado algo: recargamos al volver a la pestaña y cada minuto.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !app.hidden) cargar(); });
-  setInterval(() => { if (!document.hidden && !app.hidden) cargar(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !app.hidden) recargar(); });
+  setInterval(() => { if (!document.hidden && !app.hidden) recargar(); }, 60000);
   let ancho = 0;
   window.addEventListener('resize', () => {
     const m = medidas();
-    if (S.m && !S.arrastre && (m.col !== S.m.col || m.row !== S.m.row || m.label !== S.m.label) && ancho !== window.innerWidth) { ancho = window.innerWidth; dibujar(); }
+    if (S.vista === 'calendario' && S.m && !S.arrastre && (m.col !== S.m.col || m.row !== S.m.row || m.label !== S.m.label) && ancho !== window.innerWidth) { ancho = window.innerWidth; dibujar(); }
   });
+
+  // Lo que usa tarifas.js, que se carga después.
+  window.RDPanel = { $, el, S, llamar, avisar, mostrarRango, aNum, aIso, hoy, fecha, corta, SEM };
 
   abrir();
 })();
