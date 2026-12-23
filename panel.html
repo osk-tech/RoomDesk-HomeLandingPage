@@ -13,8 +13,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Gluten:wght@900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="stylesheet" href="comun.css?v=7">
-  <link rel="stylesheet" href="panel.css?v=2">
-  <script defer src="panel.js?v=2"></script>
+  <link rel="stylesheet" href="panel.css?v=3">
+  <script defer src="panel.js?v=3"></script>
+  <script defer src="tarifas.js?v=1"></script>
 </head>
 <body class="panel">
   <section class="login" data-login hidden>
@@ -32,7 +33,7 @@
   <div class="app" data-app hidden>
     <header class="p-top">
       <a class="p-brand" href="index.html" aria-label="RoomDesk, ir a la página principal"><img src="img/roomdesk-emblema.webp" alt="" width="200" height="225"><span class="logo-word">RoomDesk</span></a>
-      <div class="p-nav" role="group" aria-label="Fechas del calendario">
+      <div class="p-nav" role="group" aria-label="Fechas">
         <button class="p-icon" type="button" data-prev aria-label="Semana anterior">‹</button>
         <button class="p-today" type="button" data-today>Hoy</button>
         <button class="p-icon" type="button" data-next aria-label="Semana siguiente">›</button>
@@ -40,21 +41,37 @@
       <p class="p-range" data-range></p>
       <div class="p-actions">
         <button class="p-new" type="button" data-new>+ Reserva</button>
-        <button class="p-icon" type="button" data-reload aria-label="Recargar el calendario" title="Recargar">↻</button>
+        <button class="p-new" type="button" data-tarifa-nueva hidden>Cambiar tarifas</button>
+        <button class="p-icon" type="button" data-reload aria-label="Recargar" title="Recargar">↻</button>
         <button class="theme" type="button" data-theme-toggle aria-label="Cambiar entre modo claro y oscuro"><svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
         <button class="p-out" type="button" data-logout>Salir</button>
       </div>
     </header>
 
     <main class="p-main">
+      <nav class="p-tabs" aria-label="Pantallas">
+        <button type="button" data-ir="calendario" aria-current="page">Calendario</button>
+        <button type="button" data-ir="tarifas">Tarifas</button>
+      </nav>
       <p class="p-hint" data-hint>Tocá un día libre para reservar. Arrastrá una reserva para cambiarla de habitación o de fechas, y estirá sus bordes para alargar o acortar la estadía. En el celular, mantenela presionada un momento antes de arrastrar.</p>
-      <div class="p-board">
+      <div class="p-board" data-calendario>
         <div class="p-scroll" data-scroll tabindex="-1">
           <div class="p-gantt" data-gantt aria-label="Calendario de ocupación"></div>
         </div>
         <div class="p-foot">
           <p class="p-info" data-info aria-live="polite">Tocá una reserva para ver sus datos.</p>
           <button class="p-cancel" type="button" data-cancel hidden>Cancelar reserva</button>
+        </div>
+      </div>
+
+      <div class="p-board tarifas" data-tarifas hidden>
+        <div class="p-scroll" data-tarifas-scroll tabindex="-1">
+          <table aria-label="Tarifas por noche"><thead></thead><tbody></tbody></table>
+          <p class="p-empty">Este hotel todavía no tiene tipos de habitación.</p>
+        </div>
+        <div class="p-foot">
+          <p class="p-info">Tocá una noche para cambiar su tarifa, o el nombre del tipo para cambiar el precio base.</p>
+          <button class="t-cambio" type="button" data-cambiar-tc><span data-cambio></span><small>Cambiar</small></button>
         </div>
       </div>
     </main>
@@ -82,6 +99,59 @@
         <div class="d-actions">
           <button class="btn btn-small btn-line" type="button" data-cerrar>Volver</button>
           <button class="btn btn-small" type="submit">Guardar reserva</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="p-dialog" data-dlg-noches aria-labelledby="noches-titulo">
+      <form novalidate>
+        <h2 id="noches-titulo">Cambiar tarifas</h2>
+        <label>Tipo de habitación<select name="plan"></select></label>
+        <div class="d-two">
+          <label>Primera noche<input type="date" name="desde" required></label>
+          <label>Última noche<input type="date" name="hasta" required></label>
+        </div>
+        <p class="d-note">Lo que dejés vacío no cambia.</p>
+        <div class="d-two">
+          <label>Precio (Q)<input type="number" name="precio" min="0.01" step="0.01" inputmode="decimal" placeholder="Sin cambios"><span class="d-usd" data-usd aria-live="polite"></span></label>
+          <label>Mínimo de noches<input type="number" name="estadia" min="1" max="60" step="1" inputmode="numeric" placeholder="Sin cambios"></label>
+        </div>
+        <label>Ventas en Booking y Airbnb<select name="ventas"><option value="">Sin cambios</option><option value="abierta">Abiertas</option><option value="cerrada">Cerradas</option></select></label>
+        <p class="d-note">Booking y Airbnb todavía no están conectados: por ahora los cambios quedan guardados en RoomDesk.</p>
+        <p class="d-error" role="alert"></p>
+        <div class="d-actions">
+          <button class="d-link" type="button" data-volver-base>Volver a la base</button>
+          <button class="btn btn-small btn-line" type="button" data-cerrar>Cerrar</button>
+          <button class="btn btn-small" type="submit">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="p-dialog" data-dlg-base aria-labelledby="base-titulo">
+      <form novalidate>
+        <h2 id="base-titulo">Precio base</h2>
+        <p class="d-note" data-unidad></p>
+        <div class="d-two">
+          <label>Precio (Q)<input type="number" name="precio" min="0.01" step="0.01" inputmode="decimal"><span class="d-usd" data-usd aria-live="polite"></span></label>
+          <label>Mínimo de noches<input type="number" name="estadia" min="1" max="60" step="1" inputmode="numeric"></label>
+        </div>
+        <p class="d-error" role="alert"></p>
+        <div class="d-actions">
+          <button class="btn btn-small btn-line" type="button" data-cerrar>Cerrar</button>
+          <button class="btn btn-small" type="submit">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="p-dialog" data-dlg-cambio aria-labelledby="cambio-titulo">
+      <form novalidate>
+        <h2 id="cambio-titulo">Tipo de cambio</h2>
+        <label>Quetzales por cada dólar<input type="number" name="tc" min="1" max="100" step="0.0001" inputmode="decimal" placeholder="7.75"></label>
+        <p class="d-note">Solo se usa para mostrar los precios en dólares y no se actualiza solo. Si lo dejás vacío, no se muestran.</p>
+        <p class="d-error" role="alert"></p>
+        <div class="d-actions">
+          <button class="btn btn-small btn-line" type="button" data-cerrar>Cerrar</button>
+          <button class="btn btn-small" type="submit">Guardar</button>
         </div>
       </form>
     </dialog>
