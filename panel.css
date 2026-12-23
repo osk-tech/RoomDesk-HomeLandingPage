@@ -1,0 +1,110 @@
+/* Panel de recepción: login y calendario (Gantt) con drag & drop. Usa los colores y botones de comun.css. */
+.panel { --col: 58px; --label: 150px; --row: 48px; --group: 30px; --head: 52px; min-height: 100dvh; }
+[hidden] { display: none !important; }
+
+/* ---------- Login ---------- */
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.login-card { width: min(380px, 100%); background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 32px 28px; display: grid; gap: 14px; box-shadow: 0 24px 50px -28px rgba(60, 48, 20, .4); text-align: center; }
+.login-card img { width: 64px; height: auto; justify-self: center; }
+.login-card .logo-word { font-size: 2rem; }
+.login-lead { color: var(--muted); font-size: .95rem; }
+.login-card label { display: grid; gap: 6px; text-align: left; font-weight: 600; font-size: .9rem; }
+.login-card input { font: inherit; font-weight: 400; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--cream); color: var(--ink); }
+.login-error { color: #b4413a; font-size: .9rem; min-height: 1.2em; }
+[data-theme="dark"] .login-error { color: #f09a8f; }
+
+/* ---------- Barra superior ---------- */
+.app { display: flex; flex-direction: column; height: 100dvh; }
+.p-top { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 12px clamp(12px, 3vw, 28px); border-bottom: 1px solid var(--line); background: var(--cream); }
+.p-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.p-brand img { height: 36px; width: auto; }
+.p-brand .logo-word { font-size: 1.35rem; }
+.p-nav { display: flex; align-items: center; gap: 6px; }
+.p-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.p-icon, .p-today, .p-out { min-width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; font-size: 1.25rem; line-height: 1; }
+.p-today, .p-out { font-size: .95rem; font-weight: 600; padding: 0 14px; }
+.p-icon:hover, .p-today:hover, .p-out:hover { background: var(--band); }
+.p-range { font-family: var(--display); font-weight: 700; color: var(--blue); font-size: 1.15rem; white-space: nowrap; }
+
+.p-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px clamp(12px, 3vw, 28px) 16px; }
+.p-hint { color: var(--muted); font-size: .9rem; }
+.p-board { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.p-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.p-info { padding: 12px 16px; font-size: .95rem; color: var(--muted); border-top: 1px solid var(--line); min-height: 48px; }
+.p-info b { color: var(--ink); }
+.p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Gantt ----------
+   Todo se mide con --col (un día) y --row (una fila): así el JS convierte píxeles en días y filas sin leer el DOM. */
+.p-gantt { position: relative; width: calc(var(--label) + var(--days) * var(--col)); user-select: none; -webkit-user-select: none; }
+.p-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: var(--label) repeat(var(--days), var(--col)); height: var(--head); background: var(--paper); border-bottom: 1px solid var(--line); }
+.p-head > * { display: grid; place-content: center; text-align: center; font-weight: 600; font-size: .95rem; line-height: 1.1; border-left: 1px solid var(--line); }
+.p-head small { display: block; font-weight: 400; font-size: .74rem; color: var(--muted); }
+.p-head .p-corner { position: sticky; left: 0; z-index: 1; background: var(--paper); place-content: center start; padding-left: 14px; border-left: 0; font-size: .82rem; color: var(--muted); }
+.p-head .is-today { background: color-mix(in srgb, var(--brand) 30%, var(--paper)); color: var(--blue); }
+.p-head .is-weekend:not(.is-today) small { color: var(--blue); }
+
+.p-row { position: relative; height: var(--row); border-bottom: 1px solid var(--line);
+  /* Las líneas de cada día, sin un div por celda. */
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--col)) var(--label) 0 / calc(100% - var(--label)) 100% no-repeat; }
+.p-row.is-group { height: var(--group); background: var(--band); }
+.p-row.is-off { background-color: color-mix(in srgb, var(--muted) 10%, transparent); }
+.p-row.is-target { background-color: color-mix(in srgb, var(--brand) 16%, transparent); }
+.p-row.is-target.is-bad { background-color: color-mix(in srgb, #c0453c 12%, transparent); }
+.p-label { position: sticky; left: 0; z-index: 3; width: var(--label); height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; background: var(--paper); border-right: 1px solid var(--line); font-weight: 600; font-size: .95rem; line-height: 1.15; }
+.p-label small { font-weight: 400; font-size: .76rem; color: var(--muted); }
+.is-group .p-label { background: var(--band); font-size: .82rem; flex-direction: row; align-items: center; justify-content: start; gap: 6px; }
+.is-free .p-label { background: color-mix(in srgb, var(--stay-wait) 55%, var(--paper)); }
+.p-today-col { position: absolute; top: var(--head); bottom: 0; width: var(--col); background: color-mix(in srgb, var(--brand) 14%, transparent); pointer-events: none; z-index: 0; }
+.p-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+
+/* ---------- Barras ---------- */
+.p-bars { position: absolute; left: var(--label); top: var(--head); right: 0; bottom: 0; pointer-events: none; z-index: 2; }
+.bar { position: absolute; height: calc(var(--row) - 10px); margin-top: 5px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border: 0; border-left: 5px solid var(--o, var(--brand)); border-radius: 10px; background: var(--stay-next); color: var(--ink); font-size: .86rem; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; cursor: grab; pointer-events: auto; touch-action: pan-x pan-y; -webkit-touch-callout: none; transition: left .18s, top .18s, width .18s, box-shadow .15s, opacity .15s; }
+.bar span { overflow: hidden; text-overflow: ellipsis; }
+.bar small { font-weight: 500; font-size: .74rem; color: var(--muted); flex-shrink: 0; }
+.bar.is-short small { display: none; }
+.bar.is-short { padding-right: 8px; }
+.bar.is-now { background: var(--stay-now); }
+.bar.is-past { background: var(--band); color: var(--muted); }
+.bar.is-free { background: var(--stay-wait); outline: 2px dashed color-mix(in srgb, #c4924a 70%, transparent); outline-offset: -2px; }
+.bar.cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.bar.cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bar[data-o="Booking"] { --o: #2c5fa8; }
+.bar[data-o="Airbnb"] { --o: #e0565b; }
+.bar:hover { box-shadow: inset 0 0 0 2px var(--blue); }
+.bar.is-selected { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* Bordes para estirar la estadía. En pantallas táctiles son más anchos. */
+.bar i { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; }
+.bar .h-l { left: -5px; }
+.bar .h-r { right: 0; }
+@media (pointer: coarse) { .bar i { width: 18px; } }
+
+.bar.is-dragging { cursor: grabbing; z-index: 5; transition: none; box-shadow: 0 12px 26px -10px rgba(0, 0, 0, .45), inset 0 0 0 2px var(--blue); opacity: .95; }
+.bar.is-bad { box-shadow: 0 12px 26px -10px rgba(0, 0, 0, .45), inset 0 0 0 2px #c0453c; background: color-mix(in srgb, #c0453c 22%, var(--stay-next)); }
+.bar.is-saving { opacity: .65; cursor: progress; }
+.bar.is-saving::after { content: ""; position: absolute; inset: auto 8px 4px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--blue), transparent) 0 0 / 50% 100% no-repeat; animation: saving 1s linear infinite; }
+@keyframes saving { to { background-position: 200% 0; } }
+.bar.is-picked { outline: 3px solid var(--blue); outline-offset: 2px; }
+.p-scroll.is-dragging { cursor: grabbing; }
+
+/* Globito que acompaña a la barra mientras se arrastra. */
+.p-tip { position: fixed; z-index: 20; pointer-events: none; padding: 7px 11px; border-radius: 10px; background: var(--night); color: #fff; font-size: .82rem; font-weight: 600; white-space: nowrap; max-width: calc(100vw - 16px); overflow: hidden; text-overflow: ellipsis; transform: translateY(calc(-100% - 12px)); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .6); }
+.p-tip.is-bad { background: #a8372f; }
+
+/* ---------- Aviso flotante ---------- */
+.p-toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); /* arriba de la línea de datos */ transform: translateX(-50%); z-index: 30; max-width: min(560px, calc(100% - 32px)); padding: 12px 18px; border-radius: 14px; background: var(--night); color: #fff; font-size: .95rem; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .6); animation: toast-in .25s ease-out; }
+.p-toast.is-bad { background: #a8372f; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+@media (max-width: 640px) {
+  .panel { --col: 46px; --label: 96px; --row: 46px; }
+  .p-brand, .p-hint, .is-group .p-label small { display: none; }
+  .p-range { font-size: 1rem; order: 9; width: 100%; }
+  .p-top { gap: 8px; padding-block: 10px 8px; }
+  .p-icon, .p-today, .p-out { min-width: 42px; height: 42px; }
+  .p-actions { gap: 2px; }
+  .p-main { padding-inline: 8px; }
+  .p-label { padding: 0 10px; font-size: .88rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bar, .p-toast { transition: none; animation: none; } }

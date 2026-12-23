@@ -1,0 +1,625 @@
+// Panel de recepción de RoomDesk: login contra la API en C# y calendario (Gantt) con drag & drop.
+//
+// Cómo funciona el arrastre:
+//   1. El recepcionista agarra una barra (mouse: click y arrastrar; celular: mantener presionado; teclado: Enter).
+//   2. Mientras se mueve, la barra muestra dónde caería y avisa en rojo si choca con otra reserva.
+//   3. Al soltar, la barra se queda donde cayó (optimista) y se manda PATCH /reservas/{id} con la versión que tenía.
+//   4. El servidor decide: si acepta, guardamos la versión nueva; si responde 409 (ocupada o desactualizada),
+//      la barra vuelve a su lugar y mostramos el "title" que mandó la API.
+'use strict';
+
+(() => {
+  const $ = (s, c = document) => c.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  const API = ($('meta[name="roomdesk-api"]')?.content || '').replace(/\/+$/, '');
+  const login = $('[data-login]'), form = $('form', login), loginError = $('.login-error', login);
+  const app = $('[data-app]'), scroll = $('[data-scroll]'), gantt = $('[data-gantt]');
+  const info = $('[data-info]'), announce = $('[data-announce]'), toastBox = $('[data-toast]'), rango = $('[data-range]');
+
+  // ---------- Sesión (tokens de ASP.NET Core Identity) ----------
+  const CLAVE = 'roomdesk_sesion';
+  const sesion = {
+    get() { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return null; } },
+    set(t) { try { t ? localStorage.setItem(CLAVE, JSON.stringify({ accessToken: t.accessToken, refreshToken: t.refreshToken })) : localStorage.removeItem(CLAVE); } catch (e) { } },
+  };
+
+  class ApiError extends Error {
+    constructor(status, mensaje, motivo) { super(mensaje); this.status = status; this.motivo = motivo; }
+  }
+
+  async function llamar(ruta, { method = 'GET', body, reintentar = true } = {}) {
+    const s = sesion.get();
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (s?.accessToken) headers.Authorization = `Bearer ${s.accessToken}`;
+    let res;
+    try {
+      res = await fetch(API + ruta, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    } catch (e) {
+      throw new ApiError(0, 'No hay conexión con RoomDesk. Revisá el internet e intentá de nuevo.');
+    }
+    // El access token dura 1 hora: si venció, pedimos otro con el refresh token y repetimos una vez.
+    if (res.status === 401 && reintentar && s?.refreshToken && await refrescar(s.refreshToken)) return llamar(ruta, { method, body, reintentar: false });
+    if (res.status === 401) { salir('Tu sesión venció. Entrá de nuevo.'); throw new ApiError(401, 'Tu sesión venció.'); }
+    if (!res.ok) {
+      // Los errores de la API son ProblemDetails: "title" es el mensaje para el recepcionista.
+      let p = {};
+      try { p = await res.json(); } catch (e) { }
+      throw new ApiError(res.status, p.title || `La API respondió ${res.status}.`, p.motivo);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function refrescar(refreshToken) {
+    try {
+      const r = await fetch(API + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
+      if (!r.ok) return false;
+      sesion.set(await r.json());
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function mostrarLogin(mensaje = '') {
+    app.hidden = true;
+    login.hidden = false;
+    loginError.textContent = mensaje;
+    form.email.focus();
+  }
+
+  function salir(mensaje) {
+    sesion.set(null);
+    S.reservas = [];
+    mostrarLogin(mensaje);
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = form.email.value.trim(), password = form.password.value;
+    if (!email || !password) { loginError.textContent = 'Escribí tu correo y tu contraseña.'; return; }
+    const boton = $('button', form);
+    boton.disabled = true;
+    loginError.textContent = '';
+    try {
+      const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      if (!r.ok) {
+        let p = {};
+        try { p = await r.json(); } catch (er) { }
+        loginError.textContent = p.detail === 'LockedOut' ? 'Demasiados intentos. Esperá unos minutos e intentá de nuevo.' : 'Correo o contraseña incorrectos.';
+        return;
+      }
+      sesion.set(await r.json());
+      form.password.value = '';
+      await abrir();
+    } catch (er) {
+      loginError.textContent = 'No hay conexión con RoomDesk. Revisá el internet e intentá de nuevo.';
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  // ---------- Fechas ----------
+  // Las fechas de la API son "YYYY-MM-DD" (DateOnly). Adentro trabajamos con números de día (días desde 1970, en UTC):
+  // sumar o restar días es aritmética simple y no hay sorpresas con zonas horarias.
+  const DIA = 864e5;
+  const aNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / DIA; };
+  const aIso = n => new Date(n * DIA).toISOString().slice(0, 10);
+  const hoy = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DIA; };
+  const fecha = n => new Date(n * DIA);
+  const SEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const corta = n => { const d = fecha(n); return `${SEM[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const noches = (a, b) => `${b - a} noche${b - a === 1 ? '' : 's'}`;
+  const ORIGEN = { Directa: 'Directa', Booking: 'Booking.com', Airbnb: 'Airbnb' };
+
+  // ---------- Estado ----------
+  const MIN_DIAS = 14;
+  let DIAS = MIN_DIAS; // se agranda para llenar pantallas anchas
+  const MARGEN = 31; // días extra que pedimos a cada lado para detectar choques fuera de pantalla
+  const S = {
+    inicio: hoy() - 2, tipos: new Map(), habitaciones: [], reservas: [],
+    filas: [], filaDe: new Map(), filaLibre: null, m: null, capa: null,
+    seleccion: null, presion: null, arrastre: null, guardando: 0, recargarLuego: false,
+  };
+
+  async function abrir() {
+    if (!sesion.get()) { mostrarLogin(); return; }
+    login.hidden = true;
+    app.hidden = false;
+    await cargar();
+  }
+
+  async function cargar() {
+    // Nunca recargamos en medio de un arrastre o de un guardado: cambiaría la reserva debajo del dedo.
+    if (S.arrastre || S.presion || S.guardando) { S.recargarLuego = true; return; }
+    const desde = aIso(S.inicio - MARGEN), hasta = aIso(S.inicio + DIAS + MARGEN);
+    try {
+      const [tipos, habitaciones, reservas] = await Promise.all([
+        llamar('/tipos'), llamar('/habitaciones'), llamar(`/reservas?desde=${desde}&hasta=${hasta}`),
+      ]);
+      if (S.arrastre || S.presion || S.guardando) { S.recargarLuego = true; return; }
+      S.tipos = new Map(tipos.map(t => [t.id, t]));
+      const esDorm = h => S.tipos.get(h.tipoHabitacionId)?.clase === 'Dormitorio' ? 1 : 0;
+      S.habitaciones = habitaciones.sort((a, b) => esDorm(a) - esDorm(b) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
+      S.reservas = reservas;
+      dibujar();
+    } catch (e) {
+      if (e.status !== 401) avisar(e.message, true);
+    }
+  }
+
+  // ---------- Medidas y filas ----------
+  function medidas() {
+    const cs = getComputedStyle(gantt), px = v => parseFloat(cs.getPropertyValue(v));
+    return { col: px('--col'), label: px('--label'), row: px('--row'), group: px('--group') };
+  }
+
+  /** Reparte las reservas sin asignar en carriles para que no se encimen. */
+  function carriles(reservas) {
+    const fines = [], mapa = new Map();
+    [...reservas].sort((a, b) => aNum(a.entrada) - aNum(b.entrada)).forEach(r => {
+      let i = fines.findIndex(f => f <= aNum(r.entrada));
+      if (i < 0) { i = fines.length; fines.push(0); }
+      fines[i] = aNum(r.salida);
+      mapa.set(r.id, i);
+    });
+    return { mapa, total: Math.max(1, fines.length) };
+  }
+
+  /** Filas del Gantt: "Sin asignar" (si hay), cada habitación privada, y cada dorm con una fila por cama. */
+  function armarFilas() {
+    const M = S.m, filas = [];
+    let top = 0;
+    const libres = S.reservas.filter(r => !r.unidadId);
+    if (libres.length) {
+      const c = carriles(libres);
+      filas.push({ tipo: 'libre', unidadId: null, top, alto: M.row * c.total, carril: c.mapa, nombre: 'Sin asignar', sub: `${libres.length} reserva${libres.length === 1 ? '' : 's'}`, activa: true });
+      top += M.row * c.total;
+    }
+    for (const h of S.habitaciones) {
+      const t = S.tipos.get(h.tipoHabitacionId);
+      if (t?.clase === 'Dormitorio') {
+        filas.push({ tipo: 'grupo', top, alto: M.group, nombre: h.nombre, sub: t.nombre });
+        top += M.group;
+        for (const u of h.unidades) {
+          filas.push({ tipo: 'unidad', unidadId: u.id, activa: u.activa, top, alto: M.row, nombre: u.nombre, sub: h.nombre, lugar: `${h.nombre} · ${u.nombre}`, tipoHab: t });
+          top += M.row;
+        }
+      } else if (h.unidades[0]) {
+        const u = h.unidades[0];
+        filas.push({ tipo: 'unidad', unidadId: u.id, activa: u.activa, top, alto: M.row, nombre: h.nombre, sub: t?.nombre || '', lugar: `la ${h.nombre}`, tipoHab: t });
+        top += M.row;
+      }
+    }
+    return filas;
+  }
+
+  const filaDe = unidadId => unidadId ? S.filaDe.get(unidadId) : S.filaLibre;
+  const lugar = unidadId => filaDe(unidadId)?.lugar || (unidadId ? 'otra habitación' : 'sin asignar');
+
+  /** Dónde va la barra de una reserva (con la unidad y fechas dadas) en píxeles, recortada al rango visible. */
+  function posicion(r, unidadId, a, b) {
+    const fila = filaDe(unidadId);
+    if (!fila) return null;
+    const fin = S.inicio + DIAS, desde = Math.max(a, S.inicio), hasta = Math.min(b, fin);
+    const carril = fila.tipo === 'libre' ? (fila.carril.get(r.id) ?? 0) : 0;
+    return {
+      fila, visible: hasta > desde, corteIzq: a < S.inicio, corteDer: b > fin,
+      left: (desde - S.inicio) * S.m.col + 2, width: Math.max(0, (hasta - desde) * S.m.col - 4), top: fila.top + carril * S.m.row,
+    };
+  }
+
+  // ---------- Dibujo ----------
+  function dibujar() {
+    S.m = medidas();
+    DIAS = Math.max(MIN_DIAS, Math.floor((scroll.clientWidth - S.m.label) / S.m.col));
+    gantt.style.setProperty('--days', DIAS);
+    S.filas = armarFilas();
+    S.filaDe = new Map(S.filas.filter(f => f.tipo === 'unidad').map(f => [f.unidadId, f]));
+    S.filaLibre = S.filas.find(f => f.tipo === 'libre') || null;
+    const h = hoy(), frag = document.createDocumentFragment();
+
+    const cabeza = el('div', 'p-head');
+    cabeza.append(el('div', 'p-corner', 'Habitación'));
+    for (let i = 0; i < DIAS; i++) {
+      const n = S.inicio + i, d = fecha(n), c = el('div');
+      if (n === h) c.classList.add('is-today');
+      if (d.getUTCDay() === 0 || d.getUTCDay() === 6) c.classList.add('is-weekend');
+      c.append(el('small', '', n === h ? 'Hoy' : SEM[d.getUTCDay()]), String(d.getUTCDate()));
+      cabeza.append(c);
+    }
+    frag.append(cabeza);
+
+    if (!S.filas.length) frag.append(el('p', 'p-empty', 'Este hotel todavía no tiene habitaciones cargadas.'));
+    for (const f of S.filas) {
+      const fila = el('div', 'p-row' + (f.tipo === 'grupo' ? ' is-group' : f.tipo === 'libre' ? ' is-free' : f.activa ? '' : ' is-off'));
+      fila.style.height = `${f.alto}px`;
+      const etiqueta = el('div', 'p-label', f.nombre);
+      etiqueta.append(el('small', '', f.tipo === 'unidad' && !f.activa ? 'Fuera de servicio' : f.sub));
+      fila.append(etiqueta);
+      f.el = fila;
+      frag.append(fila);
+    }
+
+    const t = h - S.inicio;
+    if (t >= 0 && t < DIAS && S.filas.length) {
+      const col = el('div', 'p-today-col');
+      col.style.left = `${S.m.label + t * S.m.col}px`;
+      frag.append(col);
+    }
+
+    S.capa = el('div', 'p-bars');
+    for (const r of S.reservas) { const b = barra(r); if (b) S.capa.append(b); }
+    frag.append(S.capa);
+    gantt.replaceChildren(frag);
+
+    const a = fecha(S.inicio), z = fecha(S.inicio + DIAS - 1);
+    rango.textContent = `${a.getUTCDate()} ${MES[a.getUTCMonth()]} – ${z.getUTCDate()} ${MES[z.getUTCMonth()]} ${z.getUTCFullYear()}`;
+  }
+
+  function barra(r) {
+    const p = posicion(r, r.unidadId, aNum(r.entrada), aNum(r.salida));
+    if (!p || !p.visible) return null;
+    const b = el('button', 'bar');
+    b.type = 'button';
+    b.dataset.id = r.id;
+    b.dataset.o = r.origen;
+    const a = aNum(r.entrada), z = aNum(r.salida), h = hoy();
+    b.classList.toggle('is-now', a <= h && h < z);
+    b.classList.toggle('is-past', z <= h);
+    b.classList.toggle('is-free', !r.unidadId);
+    b.classList.toggle('is-saving', !!r._guardando);
+    b.classList.toggle('is-selected', S.seleccion === r.id);
+    const izq = el('i', 'h-l'), der = el('i', 'h-r');
+    izq.setAttribute('aria-hidden', 'true');
+    der.setAttribute('aria-hidden', 'true');
+    b.append(izq, el('span', '', r.huesped), el('small', '', r.origen === 'Directa' ? `${z - a}n` : `${z - a}n · ${r.origen}`), der);
+    b.setAttribute('aria-label', `${descripcion(r)} Enter para moverla.`);
+    colocar(b, p);
+    b.classList.toggle('is-short', p.width < 150); // en barras cortas, el nombre va primero
+    return b;
+  }
+
+  function colocar(b, p) {
+    b.style.left = `${p.left}px`;
+    b.style.top = `${p.top}px`;
+    b.style.width = `${p.width}px`;
+    b.classList.toggle('cut-l', p.corteIzq);
+    b.classList.toggle('cut-r', p.corteDer);
+  }
+
+  function descripcion(r) {
+    const a = aNum(r.entrada), z = aNum(r.salida);
+    return `${r.huesped}, ${lugar(r.unidadId)}: entra el ${corta(a)} y sale el ${corta(z)}, ${noches(a, z)}. ${ORIGEN[r.origen] || r.origen}.`;
+  }
+
+  function seleccionar(r) {
+    S.seleccion = r.id;
+    gantt.querySelectorAll('.bar.is-selected').forEach(b => b.classList.remove('is-selected'));
+    gantt.querySelector(`.bar[data-id="${r.id}"]`)?.classList.add('is-selected');
+    const a = aNum(r.entrada), z = aNum(r.salida), h = hoy();
+    const estado = z <= h ? 'Ya salió.' : a <= h ? 'Está en casa.' : a === h + 1 ? 'Llega mañana.' : 'Por llegar.';
+    info.replaceChildren(el('b', '', r.huesped), ` · ${lugar(r.unidadId)} · entra el ${corta(a)}, sale el ${corta(z)} · ${noches(a, z)} · ${ORIGEN[r.origen] || r.origen}. ${estado}`);
+  }
+
+  // ---------- Choques (chequeo rápido en el navegador; el que decide es el servidor) ----------
+  function choque(r, c) {
+    if (!c.unidadId) return null; // "Sin asignar" nunca choca
+    const fila = S.filaDe.get(c.unidadId);
+    if (fila && !fila.activa) return `${fila.lugar} está fuera de servicio`;
+    const otra = S.reservas.find(x => x.id !== r.id && x.unidadId === c.unidadId && aNum(x.entrada) < c.b && c.a < aNum(x.salida));
+    return otra ? `Ocupada por ${otra.huesped}` : null;
+  }
+
+  // ---------- Arrastre (compartido por mouse, dedo y teclado) ----------
+  let globo = null, autoScroll = 0;
+
+  function empezar(r, b, modo, extra = {}) {
+    const orig = { unidadId: r.unidadId, a: aNum(r.entrada), b: aNum(r.salida) };
+    S.arrastre = { r, b, modo, orig, act: { ...orig }, filaMarcada: null, ...extra };
+    b.classList.add('is-dragging');
+    scroll.classList.add('is-dragging');
+    globo = el('div', 'p-tip');
+    document.body.append(globo);
+    seleccionar(r);
+    pintar();
+  }
+
+  function pintar() {
+    const d = S.arrastre;
+    const p = posicion(d.r, d.act.unidadId, d.act.a, d.act.b);
+    if (!p) return;
+    colocar(d.b, p);
+    d.b.style.visibility = p.visible ? '' : 'hidden';
+    const c = choque(d.r, d.act);
+    d.b.classList.toggle('is-bad', !!c);
+    if (d.filaMarcada !== p.fila) {
+      d.filaMarcada?.el.classList.remove('is-target', 'is-bad');
+      d.filaMarcada = p.fila;
+    }
+    p.fila.el.classList.add('is-target');
+    p.fila.el.classList.toggle('is-bad', !!c);
+
+    const cambiaTipo = p.fila.tipoHab && p.fila.tipoHab.id !== d.r.tipoHabitacionId ? ` · pasa a ${p.fila.tipoHab.nombre}` : '';
+    const texto = c || `${p.fila.tipo === 'libre' ? 'Sin asignar' : p.fila.lugar.replace(/^la /, '')} · ${corta(d.act.a)} → ${corta(d.act.b)} · ${noches(d.act.a, d.act.b)}${cambiaTipo}`;
+    globo.textContent = texto;
+    globo.classList.toggle('is-bad', !!c);
+    // El globito va arriba de la barra, centrado en el puntero, sin salirse de la pantalla.
+    const caja = d.b.getBoundingClientRect(), ancho = globo.offsetWidth;
+    const x = (d.teclado ? caja.left + caja.width / 2 : d.x) - ancho / 2;
+    globo.style.left = `${Math.min(window.innerWidth - ancho - 8, Math.max(8, x))}px`;
+    globo.style.top = `${Math.max(caja.top, 40)}px`;
+    return texto;
+  }
+
+  function terminar() {
+    const d = S.arrastre;
+    if (!d) return null;
+    cancelAnimationFrame(autoScroll);
+    d.b.classList.remove('is-dragging', 'is-bad');
+    d.b.style.visibility = '';
+    d.filaMarcada?.el.classList.remove('is-target', 'is-bad');
+    scroll.classList.remove('is-dragging');
+    globo?.remove();
+    globo = null;
+    S.arrastre = null;
+    return d;
+  }
+
+  function cancelar(mensaje) {
+    const d = terminar();
+    if (!d) return;
+    colocar(d.b, posicion(d.r, d.orig.unidadId, d.orig.a, d.orig.b));
+    if (mensaje) decir(mensaje);
+    despues();
+  }
+
+  /** Si llegó un pedido de recarga mientras se arrastraba o guardaba, lo hacemos ahora. */
+  function despues() {
+    if (S.recargarLuego && !S.guardando && !S.arrastre && !S.presion) { S.recargarLuego = false; cargar(); }
+  }
+
+  function soltar() {
+    const d = terminar();
+    if (!d) return;
+    const { r, orig, act } = d;
+    if (act.a === orig.a && act.b === orig.b && act.unidadId === orig.unidadId) {
+      colocar(d.b, posicion(r, orig.unidadId, orig.a, orig.b));
+      if (d.teclado) decir('Sin cambios.');
+      despues();
+      return;
+    }
+    const c = choque(r, act);
+    if (c) {
+      colocar(d.b, posicion(r, orig.unidadId, orig.a, orig.b));
+      avisar(`${c}. La reserva volvió a su lugar.`, true);
+      despues();
+      return;
+    }
+    guardar(r, act, d.teclado);
+  }
+
+  async function guardar(r, act, enfocar) {
+    const antes = { unidadId: r.unidadId, entrada: r.entrada, salida: r.salida, version: r.version };
+    const pedido = { unidadId: act.unidadId, entrada: aIso(act.a), salida: aIso(act.b), version: r.version };
+    // Optimista: la barra se queda donde la soltaron mientras el servidor responde.
+    Object.assign(r, { unidadId: act.unidadId, entrada: pedido.entrada, salida: pedido.salida, _guardando: true });
+    S.guardando++;
+    dibujar();
+    try {
+      const nueva = await llamar(`/reservas/${r.id}`, { method: 'PATCH', body: pedido });
+      Object.assign(r, nueva);
+      avisar(`Listo: ${r.huesped} quedó en ${lugar(r.unidadId)}, del ${corta(act.a)} al ${corta(act.b)}.`);
+    } catch (e) {
+      Object.assign(r, antes);
+      if (e.motivo === 'Desactualizada') {
+        // Otro recepcionista la cambió mientras tanto: traemos la versión nueva en vez de pisarla.
+        avisar('Otra persona cambió esta reserva hace un momento. Ya te mostramos cómo quedó; probá de nuevo si hace falta.', true);
+        S.recargarLuego = true;
+      } else {
+        avisar(`${e.message} La reserva volvió a su lugar.`, true);
+      }
+    } finally {
+      delete r._guardando;
+      S.guardando--;
+      dibujar();
+      seleccionar(r);
+      if (enfocar) gantt.querySelector(`.bar[data-id="${r.id}"]`)?.focus();
+      despues();
+    }
+  }
+
+  // ---------- Mouse y dedo (Pointer Events) ----------
+  const reservaDe = b => S.reservas.find(r => r.id === b?.dataset.id);
+
+  gantt.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.bar');
+    // Mientras se guarda un cambio no dejamos agarrar otra: el dibujo se va a rehacer con la respuesta.
+    if (!b || S.arrastre || S.presion || S.guardando) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const r = reservaDe(b);
+    if (!r) return;
+    const modo = e.target.classList.contains('h-l') ? 'entrada' : e.target.classList.contains('h-r') ? 'salida' : 'mover';
+    const p = { r, b, modo, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, sx0: scroll.scrollLeft, sy0: scroll.scrollTop, tactil: e.pointerType === 'touch', listo: false };
+    S.presion = p;
+    if (p.tactil) {
+      // En el celular, un toque normal hace scroll; mantener presionado un momento agarra la reserva.
+      p.timer = setTimeout(() => arrancar(p), 300);
+    } else {
+      e.preventDefault(); // que no seleccione texto
+    }
+  });
+
+  function arrancar(p) {
+    if (S.presion !== p) return;
+    p.listo = true;
+    try { p.b.setPointerCapture(p.id); } catch (e) { }
+    if (p.tactil) navigator.vibrate?.(12);
+    empezar(p.r, p.b, p.modo, { x: p.x, y: p.y, x0: p.x0, sx0: p.sx0, sy0: p.sy0 });
+    bucleAutoScroll();
+  }
+
+  window.addEventListener('pointermove', e => {
+    const p = S.presion;
+    if (!p || e.pointerId !== p.id) return;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (!p.listo) {
+      const lejos = Math.hypot(p.x - p.x0, p.y - p.y0);
+      if (p.tactil) { if (lejos > 8) { clearTimeout(p.timer); S.presion = null; despues(); } return; }
+      if (lejos < 4) return;
+      arrancar(p);
+    }
+    seguirPuntero();
+  });
+
+  window.addEventListener('pointerup', e => {
+    const p = S.presion;
+    if (!p || e.pointerId !== p.id) return;
+    clearTimeout(p.timer);
+    S.presion = null;
+    if (p.listo) soltar();
+    else { seleccionar(p.r); despues(); }
+  });
+
+  window.addEventListener('pointercancel', e => {
+    const p = S.presion;
+    if (!p || e.pointerId !== p.id) return;
+    clearTimeout(p.timer);
+    S.presion = null;
+    if (p.listo) cancelar();
+    else despues();
+  });
+
+  // Mientras se arrastra con el dedo, la pantalla no debe hacer scroll ni mostrar el menú de copiar.
+  scroll.addEventListener('touchmove', e => { if (S.arrastre) e.preventDefault(); }, { passive: false });
+  gantt.addEventListener('contextmenu', e => { if (e.target.closest('.bar')) e.preventDefault(); });
+
+  /** Traduce la posición del puntero a días y fila. */
+  function seguirPuntero() {
+    const d = S.arrastre;
+    if (!d || d.teclado) return;
+    d.x = S.presion?.x ?? d.x;
+    d.y = S.presion?.y ?? d.y;
+    const dx = (d.x - d.x0) + (scroll.scrollLeft - d.sx0);
+    const dias = Math.round(dx / S.m.col);
+    const o = d.orig;
+    if (d.modo === 'mover') {
+      const f = filaBajo(d.y);
+      d.act = { unidadId: f ? f.unidadId : d.act.unidadId, a: o.a + dias, b: o.b + dias };
+    } else if (d.modo === 'entrada') {
+      d.act = { ...d.act, a: Math.min(o.a + dias, o.b - 1) };
+    } else {
+      d.act = { ...d.act, b: Math.max(o.b + dias, o.a + 1) };
+    }
+    pintar();
+  }
+
+  /** La fila (habitación, cama o "sin asignar") que está bajo la coordenada Y de la pantalla. */
+  function filaBajo(y) {
+    const top = S.capa.getBoundingClientRect().top, rel = y - top;
+    return S.filas.find(f => f.tipo !== 'grupo' && rel >= f.top && rel < f.top + f.alto) || null;
+  }
+
+  // Si el puntero llega al borde, el calendario se desplaza solo.
+  function bucleAutoScroll() {
+    const paso = () => {
+      const d = S.arrastre;
+      if (!d || d.teclado) return;
+      const caja = scroll.getBoundingClientRect(), borde = 48, vel = 14;
+      const vx = d.x < caja.left + S.m.label + borde ? -vel : d.x > caja.right - borde ? vel : 0;
+      const vy = d.y < caja.top + 52 + borde * .6 ? -vel : d.y > caja.bottom - borde * .6 ? vel : 0;
+      if (vx || vy) {
+        const antes = [scroll.scrollLeft, scroll.scrollTop];
+        scroll.scrollBy(vx, vy);
+        if (antes[0] !== scroll.scrollLeft || antes[1] !== scroll.scrollTop) seguirPuntero();
+      }
+      autoScroll = requestAnimationFrame(paso);
+    };
+    autoScroll = requestAnimationFrame(paso);
+  }
+
+  // ---------- Teclado ----------
+  // Enter o Espacio agarra la reserva; flechas la mueven; Shift + ←/→ cambia la salida; Enter suelta; Escape cancela.
+  gantt.addEventListener('keydown', e => {
+    const b = e.target.closest?.('.bar');
+    if (!b) return;
+    const d = S.arrastre;
+    if (!d) {
+      if ((e.key === 'Enter' || e.key === ' ') && !S.guardando) {
+        e.preventDefault();
+        const r = reservaDe(b);
+        if (!r) return;
+        empezar(r, b, 'mover', { teclado: true });
+        b.classList.add('is-picked');
+        decir(`Moviendo a ${r.huesped}. Flechas para mover, Shift más flechas para cambiar la salida, Enter para soltar, Escape para cancelar.`);
+      }
+      return;
+    }
+    if (!d.teclado) return;
+    const a = { ...d.act };
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const paso = e.key === 'ArrowLeft' ? -1 : 1;
+      if (e.shiftKey) a.b = Math.max(a.a + 1, a.b + paso);
+      else { a.a += paso; a.b += paso; }
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const lista = S.filas.filter(f => f.tipo !== 'grupo');
+      const i = lista.indexOf(filaDe(a.unidadId)) + (e.key === 'ArrowUp' ? -1 : 1);
+      if (i < 0 || i >= lista.length) { e.preventDefault(); return; }
+      a.unidadId = lista[i].unidadId;
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      b.classList.remove('is-picked');
+      soltar();
+      return;
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      b.classList.remove('is-picked');
+      cancelar('Movimiento cancelado. La reserva quedó donde estaba.');
+      return;
+    } else return;
+    e.preventDefault();
+    // Con teclado no salimos del rango visible: primero se cambia de semana.
+    if (a.b <= S.inicio || a.a >= S.inicio + DIAS) return;
+    d.act = a;
+    decir(pintar());
+    b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  gantt.addEventListener('focusout', e => {
+    if (S.arrastre?.teclado && e.target === S.arrastre.b && !S.guardando) { e.target.classList.remove('is-picked'); cancelar(); }
+  });
+
+  // ---------- Avisos ----------
+  let timerAviso = 0;
+  function avisar(texto, malo = false) {
+    toastBox.textContent = texto;
+    toastBox.classList.toggle('is-bad', malo);
+    toastBox.hidden = false;
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(() => { toastBox.hidden = true; }, malo ? 6000 : 4000);
+  }
+  const decir = texto => { announce.textContent = texto; };
+
+  // ---------- Barra superior ----------
+  const mover = dias => { S.inicio += dias; cargar(); };
+  $('[data-prev]').addEventListener('click', () => mover(-7));
+  $('[data-next]').addEventListener('click', () => mover(7));
+  $('[data-today]').addEventListener('click', () => { S.inicio = hoy() - 2; cargar(); scroll.scrollTo({ left: 0 }); });
+  $('[data-reload]').addEventListener('click', () => cargar());
+  $('[data-logout]').addEventListener('click', () => salir());
+  $('[data-theme-toggle]').addEventListener('click', () => {
+    const root = document.documentElement, next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('roomdesk_theme', next); } catch (e) { }
+  });
+
+  // Otro recepcionista pudo haber cambiado algo: recargamos al volver a la pestaña y cada minuto.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !app.hidden) cargar(); });
+  setInterval(() => { if (!document.hidden && !app.hidden) cargar(); }, 60000);
+  let ancho = 0;
+  window.addEventListener('resize', () => {
+    const m = medidas();
+    if (S.m && !S.arrastre && (m.col !== S.m.col || m.row !== S.m.row || m.label !== S.m.label) && ancho !== window.innerWidth) { ancho = window.innerWidth; dibujar(); }
+  });
+
+  abrir();
+})();

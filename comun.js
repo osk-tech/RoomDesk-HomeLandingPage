@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $$('[data-gantt]').forEach(gantt => {
     const days = 7, start = -2;
     const stay = gantt.parentElement.parentElement.querySelector('[data-stay]');
+    const scroller = gantt.parentElement;
     const rooms = [
       ['101', 'Doble', [['Sofía Méndez', 0, 3, 'RoomBooking', '']]],
       ['201', 'Triple', [['María Castillo', -2, 0, 'Booking.com', ''], ['Diego Paz', 1, 4, 'Airbnb', 'next']]],
@@ -46,6 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
       ['D1', 'Dorm', [['Ana Morales', 0, 1, 'RoomBooking', '']]],
     ];
     const say = (...parts) => stay && stay.replaceChildren(...parts);
+    // Cada fila guarda sus estadías: así el choque se calcula igual al tocar un día libre que al arrastrar.
+    const model = [];
+    const clash = (row, from, to, except) => row.stays.find(s => s !== except && s.from < to && from < s.to);
+    const place = s => { s.bar.style.gridColumn = `${s.from - start + 2} / ${s.to - start + 2}`; };
     const head = el('div', 'g-row g-head');
     head.append(el('div', 'g-room', 'Habitación'));
     for (let i = 0; i < days; i++) {
@@ -55,47 +60,130 @@ document.addEventListener('DOMContentLoaded', () => {
       head.append(cell);
     }
     gantt.append(head);
-    let order = 0, made = 0;
+    let order = 0, made = 0, dragged = false;
+
+    const showStay = s => {
+      $$('.g-bar', gantt).forEach(b => b.setAttribute('aria-pressed', String(b === s.bar)));
+      say(el('b', '', s.guest), ` en la habitación ${s.row.number}: entra el ${short(date(s.from))} y sale el ${short(date(s.to))}. Reservó por ${s.channel}, ${state[s.cls]}.`);
+    };
+    const addStay = (row, guest, from, to, channel, cls, i) => {
+      const bar = el('button', `g-bar ${cls}`, guest), s = { row, guest, from, to, channel, cls, bar };
+      bar.type = 'button';
+      bar.setAttribute('aria-pressed', 'false');
+      bar.style.setProperty('--i', i);
+      place(s);
+      bar.addEventListener('click', () => {
+        if (dragged) { dragged = false; return; } // el click que llega al soltar no cuenta
+        showStay(s);
+        document.dispatchEvent(new CustomEvent('rd:cheer'));
+      });
+      bar.addEventListener('pointerdown', e => grab(e, s));
+      bar.addEventListener('contextmenu', e => e.preventDefault());
+      row.stays.push(s);
+      row.el.append(bar);
+      return s;
+    };
+
     rooms.forEach(([number, type, stays]) => {
-      const row = el('div', 'g-row'), label = el('div', 'g-room', number);
+      const rowEl = el('div', 'g-row'), label = el('div', 'g-room', number);
       label.append(el('small', '', type));
-      row.append(label);
-      const busy = new Set();
-      stays.forEach(([, from, to]) => { for (let n = from; n < to; n++) busy.add(n); });
+      rowEl.append(label);
+      const row = { number, el: rowEl, stays: [] };
+      model.push(row);
       for (let i = 0; i < days; i++) {
         const n = start + i, cell = el('span', n === 0 ? 'today' : '');
         cell.style.gridColumn = i + 2;
         // Tocar un día libre crea una reserva pendiente; uno ocupado avisa del choque.
         cell.addEventListener('click', () => {
-          if (busy.has(n)) { say(el('b', '', `Choque en la ${number}: `), 'ese día ya está ocupado. RoomDesk no deja guardar dos reservas encima.'); return; }
-          busy.add(n);
-          const bar = el('button', 'g-bar wait', 'Reserva nueva');
-          bar.type = 'button';
-          bar.style.gridColumn = `${i + 2} / ${i + 3}`;
-          bar.style.setProperty('--i', 0);
-          bar.addEventListener('click', () => say(el('b', '', 'Reserva nueva'), ` en la ${number} para el ${short(date(n))}, pendiente de confirmar.`));
-          row.append(bar);
+          if (clash(row, n, n + 1)) { say(el('b', '', `Choque en la ${number}: `), 'ese día ya está ocupado. RoomDesk no deja guardar dos reservas encima.'); return; }
+          addStay(row, 'Reserva nueva', n, n + 1, 'RoomBooking', 'wait', 0);
           made++;
-          say(el('b', '', 'Listo: '), `reservaste la ${number} para el ${short(date(n))}. ${made > 1 ? `Ya van ${made} nuevas.` : 'Tocá otro día libre o una barra.'}`);
+          say(el('b', '', 'Listo: '), `reservaste la ${number} para el ${short(date(n))}. ${made > 1 ? `Ya van ${made} nuevas.` : 'Tocá otro día libre, o arrastrá una barra para moverla.'}`);
           document.dispatchEvent(new CustomEvent('rd:cheer'));
         });
-        row.append(cell);
+        rowEl.append(cell);
       }
-      stays.forEach(([guest, from, to, channel, cls]) => {
-        const bar = el('button', `g-bar ${cls}`, guest);
-        bar.type = 'button';
-        bar.setAttribute('aria-pressed', 'false');
-        bar.style.gridColumn = `${from - start + 2} / ${to - start + 2}`;
-        bar.style.setProperty('--i', order++);
-        bar.addEventListener('click', () => {
-          $$('.g-bar', gantt).forEach(b => b.setAttribute('aria-pressed', String(b === bar)));
-          say(el('b', '', guest), ` en la habitación ${number}: entra el ${short(date(from))} y sale el ${short(date(to))}. Reservó por ${channel}, ${state[cls]}.`);
-          document.dispatchEvent(new CustomEvent('rd:cheer'));
-        });
-        row.append(bar);
-      });
-      gantt.append(row);
+      gantt.append(rowEl);
+      stays.forEach(([guest, from, to, channel, cls]) => addStay(row, guest, from, to, channel, cls, order++));
     });
+
+    // ---------- Arrastrar una barra a otra habitación u otros días ----------
+    // Mouse: agarrar y mover. Dedo: mantener presionado un momento (así el scroll normal sigue funcionando).
+    let drag = null;
+    function grab(e, s) {
+      if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { s, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', live: false, to: null };
+      if (drag.touch) drag.timer = setTimeout(lift, 300);
+    }
+    function lift() {
+      if (!drag || drag.live) return;
+      const { s } = drag, cell = head.children[1].getBoundingClientRect();
+      drag.live = true;
+      drag.col = cell.width;
+      drag.rows = model.map(r => { const b = r.el.getBoundingClientRect(); return { r, top: b.top, bottom: b.bottom }; });
+      drag.home = drag.rows.find(x => x.r === s.row);
+      try { s.bar.setPointerCapture(drag.id); } catch (er) { }
+      s.bar.classList.add('dragging');
+      s.bar.style.animation = 'none';
+      if (drag.touch) navigator.vibrate?.(12);
+      showStay(s);
+    }
+    function follow() {
+      const { s } = drag, dd = Math.round((drag.x - drag.x0) / drag.col);
+      const target = drag.rows.find(x => drag.y >= x.top && drag.y < x.bottom) || drag.home;
+      const from = s.from + dd, to = s.to + dd;
+      const out = from < start || to > start + days, hit = !out && clash(target.r, from, to, s);
+      drag.to = out || hit ? null : { row: target.r, from, to };
+      drag.why = out ? 'Fuera del calendario: ' : hit ? `Choque con ${hit.guest}: ` : null;
+      s.bar.style.transform = `translate(${dd * drag.col}px, ${target.top - drag.home.top}px)`;
+      s.bar.classList.toggle('bad', !!(out || hit));
+      if (out) say(el('b', '', 'Fuera del calendario: '), 'soltala dentro de esta semana.');
+      else if (hit) say(el('b', '', `Choque con ${hit.guest}: `), `la ${target.r.number} ya está ocupada esos días. RoomDesk no deja guardar dos reservas encima.`);
+      else say(el('b', '', s.guest), ` → la ${target.r.number}, del ${short(date(from))} al ${short(date(to))}. Soltala para guardar.`);
+    }
+    function drop(ok) {
+      const { s, to, live, why } = drag;
+      clearTimeout(drag.timer);
+      drag = null;
+      if (!live) return;
+      dragged = true;
+      setTimeout(() => { dragged = false; }, 0); // por si el navegador no manda click
+      s.bar.classList.remove('dragging', 'bad');
+      s.bar.style.transform = '';
+      if (!ok || !to || (to.row === s.row && to.from === s.from)) {
+        if (ok && !to) say(el('b', '', why || 'Sin cambios: '), 'la reserva volvió a su lugar.');
+        else if (ok) showStay(s);
+        return;
+      }
+      const moved = to.row !== s.row;
+      if (moved) {
+        s.row.stays.splice(s.row.stays.indexOf(s), 1);
+        to.row.stays.push(s);
+        to.row.el.append(s.bar);
+        s.row = to.row;
+      }
+      s.from = to.from;
+      s.to = to.to;
+      place(s);
+      say(el('b', '', 'Listo: '), `${s.guest} quedó en la ${s.row.number}, del ${short(date(s.from))} al ${short(date(s.to))}. Así de fácil se cambia una habitación en RoomDesk.`);
+      document.dispatchEvent(new CustomEvent('rd:cheer'));
+    }
+    window.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      if (!drag.live) {
+        const far = Math.hypot(drag.x - drag.x0, drag.y - drag.y0);
+        if (drag.touch) { if (far > 8) { clearTimeout(drag.timer); drag = null; } return; }
+        if (far < 4) return;
+        lift();
+      }
+      follow();
+    });
+    window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drop(true); });
+    window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drop(false); });
+    scroller.addEventListener('touchmove', e => { if (drag?.live) e.preventDefault(); }, { passive: false });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && drag?.live) { drag.to = null; drop(false); say('Movimiento cancelado.'); } });
   });
 
   // ---------- Voucher de consumos en quetzales y dólares ----------
@@ -141,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const run = () => {
       const q = norm(input.value.trim()), on = boxes.filter(b => b.checked).map(b => b.value);
-      const hits = data.filter(([k, a, b]) => on.includes(k) && (!q || norm(a + ' ' + b).includes(q))).slice(0, 6);
+      const hits = data.filter(([k, a, b]) => on.includes(k) && (!q || norm(a + ' ' + b).includes(q))).slice(0, 4); // 4 resultados: entra en una pantalla de notebook
       out.replaceChildren(...(hits.length ? hits.map(([k, a, b]) => {
         const li = el('li'), left = el('span');
         left.append(mark(a, q), el('br'), el('small', '', k));
