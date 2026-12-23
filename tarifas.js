@@ -7,13 +7,10 @@
 
 (() => {
   const P = window.RDPanel;
-  const { $, el, S, llamar, avisar, aNum, aIso, hoy, fecha, corta, SEM } = P;
+  const { $, el, S, llamar, avisar, aNum, aIso, hoy, fecha, corta, SEM, quetzales, dolares } = P;
   const vista = $('[data-tarifas]'), marco = $('[data-tarifas-scroll]'), tabla = $('table', vista), cambioTexto = $('[data-cambio]');
   const dlgNoches = $('[data-dlg-noches]'), dlgBase = $('[data-dlg-base]'), dlgCambio = $('[data-dlg-cambio]');
 
-  const numero = n => n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
-  const quetzales = n => `Q${numero(n)}`;
-  const dolares = n => `US$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const unidad = p => p.clase === 'Dormitorio' ? 'por cama' : 'por habitación';
   // El nombre de la tarifa solo hace falta cuando un tipo tiene más de una.
   const nombre = p => datos.planes.filter(x => x.tipoHabitacionId === p.tipoHabitacionId).length > 1 ? `${p.tipo} · ${p.nombre}` : p.tipo;

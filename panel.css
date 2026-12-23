@@ -149,6 +149,9 @@
 .d-results li + li { border-top: 1px solid var(--line); }
 .d-results button:hover { background: var(--band); }
 .d-results small { color: var(--muted); }
+/* Alto fijo: el total llega un momento después y no tiene que correr los botones. */
+.d-total { min-height: 48px; line-height: 1.4; font-size: .92rem; color: var(--muted); }
+.d-total b { font-size: 1.15rem; color: var(--ink); }
 .d-error { color: #b4413a; font-size: .92rem; line-height: 1.4; }
 .d-error:empty { display: none; }
 [data-theme="dark"] .d-error { color: #f09a8f; }
