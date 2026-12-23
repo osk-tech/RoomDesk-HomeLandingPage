@@ -113,6 +113,10 @@
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const corta = n => { const d = fecha(n); return `${SEM[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const noches = (a, b) => `${b - a} noche${b - a === 1 ? '' : 's'}`;
+  const quetzales = n => `Q${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  const dolares = n => `US$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  /** "Q1,050 (US$135.48)"; sin dólares si el hotel no puso el tipo de cambio. */
+  const monto = (total, usd) => quetzales(total) + (usd == null ? '' : ` (${dolares(usd)})`);
   const ORIGEN = { Directa: 'Directa', Booking: 'Booking.com', Airbnb: 'Airbnb' };
 
   // ---------- Estado ----------
@@ -318,7 +322,7 @@
     gantt.querySelector(`.bar[data-id="${r.id}"]`)?.classList.add('is-selected');
     const a = aNum(r.entrada), z = aNum(r.salida), h = hoy();
     const estado = z <= h ? 'Ya salió.' : a <= h ? 'Está en casa.' : a === h + 1 ? 'Llega mañana.' : 'Por llegar.';
-    info.replaceChildren(el('b', '', r.huesped), ` · ${lugar(r.unidadId)} · entra el ${corta(a)}, sale el ${corta(z)} · ${noches(a, z)} · ${ORIGEN[r.origen] || r.origen}. ${estado}`);
+    info.replaceChildren(el('b', '', r.huesped), ` · ${lugar(r.unidadId)} · entra el ${corta(a)}, sale el ${corta(z)} · ${noches(a, z)} · ${ORIGEN[r.origen] || r.origen} · ${r.total == null ? 'sin precio' : `total ${monto(r.total, r.totalUsd)}`}. ${estado}`);
     botonCancelar.hidden = z <= h; // una estadía que ya terminó es historial
   }
 
@@ -427,7 +431,7 @@
   }
 
   async function guardar(r, act, enfocar) {
-    const antes = { unidadId: r.unidadId, entrada: r.entrada, salida: r.salida, version: r.version };
+    const antes = { unidadId: r.unidadId, entrada: r.entrada, salida: r.salida, version: r.version, total: r.total };
     const pedido = { unidadId: act.unidadId, entrada: aIso(act.a), salida: aIso(act.b), version: r.version };
     // Optimista: la barra se queda donde la soltaron mientras el servidor responde.
     Object.assign(r, { unidadId: act.unidadId, entrada: pedido.entrada, salida: pedido.salida, _guardando: true });
@@ -436,7 +440,7 @@
     try {
       const nueva = await llamar(`/reservas/${r.id}`, { method: 'PATCH', body: pedido });
       Object.assign(r, nueva);
-      avisar(`Listo: ${r.huesped} quedó en ${lugar(r.unidadId)}, del ${corta(act.a)} al ${corta(act.b)}.`);
+      avisar(`Listo: ${r.huesped} quedó en ${lugar(r.unidadId)}, del ${corta(act.a)} al ${corta(act.b)}.${r.total != null && r.total !== antes.total ? ` Nuevo total: ${monto(r.total, r.totalUsd)}.` : ''}`);
     } catch (e) {
       Object.assign(r, antes);
       if (e.motivo === 'Desactualizada') {
@@ -662,6 +666,27 @@
     f.lugar.replaceChildren(vacia, ...grupos);
     f.lugar.value = elegido;
     if (f.lugar.selectedIndex < 0) f.lugar.value = '';
+    cotizar();
+  }
+
+  // Cuánto va a costar, con las tarifas de hoy. El total que vale es el que guarda el servidor.
+  const totalReserva = $('[data-total]');
+  let cotizacion = 0;
+  async function cotizar() {
+    const f = formReserva, turno = ++cotizacion, tipo = f.lugar.selectedOptions[0]?.dataset.tipo, entrada = f.entrada.value, salida = f.salida.value;
+    totalReserva.replaceChildren();
+    if (!tipo || !entrada || !salida || salida <= entrada) return;
+    try {
+      const c = await llamar(`/cotizacion?tipoHabitacionId=${tipo}&entrada=${entrada}&salida=${salida}`);
+      if (turno !== cotizacion) return;
+      if (c.total == null) { totalReserva.textContent = 'Sin total: falta cargar el precio de alguna de esas noches en Tarifas.'; return; }
+      // Noches del mismo precio juntas: "2 noches a Q350 + 1 noche a Q500".
+      const porPrecio = new Map();
+      c.noches.forEach(n => porPrecio.set(n.precio, (porPrecio.get(n.precio) || 0) + 1));
+      totalReserva.append(el('b', '', `Total ${monto(c.total, c.totalUsd)}`), el('br'), [...porPrecio].map(([p, n]) => `${noches(0, n)} a ${quetzales(p)}`).join(' + '));
+    } catch (e) {
+      if (turno === cotizacion && e.status !== 401) totalReserva.textContent = 'No se pudo calcular el total.';
+    }
   }
 
   function elegirHuesped(h) {
@@ -706,6 +731,7 @@
     }
     llenarLugares(f.lugar.value);
   });
+  formReserva.lugar.addEventListener('change', cotizar);
   formReserva.salida.addEventListener('change', () => llenarLugares(formReserva.lugar.value));
 
   formReserva.addEventListener('submit', async e => {
@@ -735,7 +761,7 @@
       const a = aNum(r.entrada);
       if (a < S.inicio || a >= S.inicio + DIAS) S.inicio = a - 2; // que se vea en pantalla
       S.seleccion = r.id;
-      avisar(`Listo: reservaste ${unidadId ? lugar(unidadId) : `${S.tipos.get(tipoHabitacionId).nombre}, sin asignar,`} para ${r.huesped}, del ${corta(a)} al ${corta(aNum(r.salida))}.`);
+      avisar(`Listo: reservaste ${unidadId ? lugar(unidadId) : `${S.tipos.get(tipoHabitacionId).nombre}, sin asignar,`} para ${r.huesped}, del ${corta(a)} al ${corta(aNum(r.salida))}.${r.total == null ? '' : ` Total: ${monto(r.total, r.totalUsd)}.`}`);
       await cargar();
     } catch (er) {
       errorReserva.textContent = er.message;
@@ -844,7 +870,7 @@
   });
 
   // Lo que usa tarifas.js, que se carga después.
-  window.RDPanel = { $, el, S, llamar, avisar, mostrarRango, aNum, aIso, hoy, fecha, corta, SEM };
+  window.RDPanel = { $, el, S, llamar, avisar, mostrarRango, aNum, aIso, hoy, fecha, corta, SEM, quetzales, dolares };
 
   abrir();
 })();

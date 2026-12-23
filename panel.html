@@ -13,9 +13,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Gluten:wght@900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="stylesheet" href="comun.css?v=7">
-  <link rel="stylesheet" href="panel.css?v=3">
-  <script defer src="panel.js?v=3"></script>
-  <script defer src="tarifas.js?v=1"></script>
+  <link rel="stylesheet" href="panel.css?v=4">
+  <script defer src="panel.js?v=4"></script>
+  <script defer src="tarifas.js?v=2"></script>
 </head>
 <body class="panel">
   <section class="login" data-login hidden>
@@ -95,6 +95,7 @@
           <label>Salida<input type="date" name="salida" required></label>
         </div>
         <label>Habitación o cama<select name="lugar" required></select></label>
+        <p class="d-total" data-total aria-live="polite"></p>
         <p class="d-error" role="alert"></p>
         <div class="d-actions">
           <button class="btn btn-small btn-line" type="button" data-cerrar>Volver</button>
