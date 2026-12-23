@@ -82,8 +82,10 @@
     const want = lang === 'en' ? tr(es) : es;
     if (n.nodeValue !== want) { MINE.set(n, want); n.nodeValue = want; }
   }
+  // Los atributos de un textarea (placeholder, title) sí se traducen; su contenido no.
+  const skipAttrs = el => el && el.closest && el.closest('script, style, code, [data-no-i18n], [contenteditable="true"]');
   function element(el) {
-    if (skip(el)) return;
+    if (skipAttrs(el)) return;
     ATTRS.forEach(a => {
       if (!el.hasAttribute(a)) return;
       const store = 'data-es-' + a;
